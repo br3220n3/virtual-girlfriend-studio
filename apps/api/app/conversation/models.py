@@ -28,6 +28,9 @@ class Message(TimestampMixin, Base):
     )
     role: Mapped[str] = mapped_column(String(16))  # user | assistant
     content: Mapped[str] = mapped_column(Text)
+    # Foto allegata da Nora (nome del file in VGS_IMAGES_DIR) e scena con cui è stata creata
+    image_name: Mapped[str | None] = mapped_column(String(64))
+    image_scene: Mapped[str | None] = mapped_column(Text)
     # Solo per le risposte: chi le ha generate e quanto sono costate
     model_id: Mapped[str | None] = mapped_column(String(100))
     input_tokens: Mapped[int | None] = mapped_column(Integer)

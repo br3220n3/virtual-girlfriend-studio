@@ -7,7 +7,7 @@ import pytest
 
 from app.character.schema import load_sheet_file
 from app.core.config import get_settings
-from app.images.router import build_prompt, load_references
+from app.images.service import build_prompt, load_references
 from app.providers.base import ProviderError
 from app.providers.images import CloudflareImageProvider, ImageInfo, ImageRequest
 

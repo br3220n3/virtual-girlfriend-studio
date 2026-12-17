@@ -32,7 +32,7 @@ export type Usage = {
   monthly_budget_usd: number
   model: { id: string; name: string; content_policy: string; free: boolean }
 }
-export type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; model_id?: string | null }
+export type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; model_id?: string | null; image_url?: string | null }
 
 export type MemoryCategory = 'fact' | 'preference' | 'episode' | 'topic' | 'temporary'
 export type Memory = {
@@ -120,6 +120,7 @@ export const api = {
 type StreamHandlers = {
   onUser: (m: Message) => void
   onToken: (text: string) => void
+  onPhoto: () => void
   onDone: (m: Message) => void
   onError: (message: string) => void
 }
@@ -163,6 +164,7 @@ export async function sendMessage(conversationId: string, content: string, h: St
       const payload = data ? JSON.parse(data) : {}
       if (event === 'user') h.onUser(payload)
       else if (event === 'token') h.onToken(payload.text)
+      else if (event === 'photo') h.onPhoto()
       else if (event === 'done') h.onDone(payload)
       else if (event === 'error') h.onError(payload.message)
     }
