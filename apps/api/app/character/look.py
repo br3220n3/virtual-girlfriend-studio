@@ -75,17 +75,17 @@ class Look(BaseModel):
     bangs: bool = False
     eye_color: str = "verde"
     skin_tone: str = "chiara"
-    freckles: int = Field(default=30, ge=0, le=100)
-    height: int = Field(default=52, ge=1, le=100)
-    build: int = Field(default=42, ge=1, le=100)
+    freckles: int = Field(default=55, ge=0, le=100)
+    height: int = Field(default=70, ge=1, le=100)
+    build: int = Field(default=50, ge=1, le=100)
     tone: int = Field(default=68, ge=1, le=100)
-    bust: int = Field(default=58, ge=1, le=100)
-    hips: int = Field(default=62, ge=1, le=100)
-    waist: int = Field(default=38, ge=1, le=100)
+    bust: int = Field(default=70, ge=1, le=100)
+    hips: int = Field(default=64, ge=1, le=100)
+    waist: int = Field(default=34, ge=1, le=100)
     makeup: Literal["nessuno", "naturale", "glam"] = "naturale"
-    lip_color: str = "rosa"
-    outfit: Literal["abito", "casual", "sportivo"] = "abito"
-    outfit_color: str = "bordeaux"
+    lip_color: str = "nude"
+    outfit: Literal["abito", "casual", "sportivo"] = "casual"
+    outfit_color: str = "crema"
 
     def unknown_options(self) -> list[str]:
         """Le voci con un valore fuori catalogo, per un 422 leggibile."""
@@ -96,7 +96,7 @@ class Look(BaseModel):
 REFERENCE_LOOK = Look()
 
 # Tratti del viso che restano fissi: sono quelli della foto di riferimento
-FACE_FIXED = "defined cheekbones, soft jawline, full lips, confident slight smirk"
+FACE_FIXED = "soft oval face, gentle natural features, straight nose, soft natural lips, warm gentle smile"
 
 
 def height_cm(h: int) -> int:
