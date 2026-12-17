@@ -193,6 +193,37 @@ Dettagli e scelte in [docs/decisions/0005-memoria.md](docs/decisions/0005-memori
 - **Privacy**: la ricerca avviene tutta sul tuo PC. Al provider del modello arrivano i messaggi da elaborare e i
   ricordi pertinenti, come già succede per la chat.
 
+## Aggiornare (un clic)
+
+Quando su GitHub c'è una novità, non serve più lanciare comandi a mano.
+
+**Una volta sola**, dalla cartella del progetto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\installa-aggiornamenti.ps1
+```
+
+Crea sul desktop il collegamento **Aggiorna Nora**. Doppio clic e lui: avvia Docker Desktop se è spento,
+scarica le novità (`git pull`, senza mai toccare file che hai modificato a mano), ricostruisce i container,
+aspetta che tutto risponda e apre il browser. Se qualcosa va storto la finestra resta aperta con l'errore;
+il registro completo è in `logs\aggiorna.log`.
+
+**Aggiornamento automatico (facoltativo).** Con `-Automatico` crea anche un'Operazione pianificata di Windows
+che ogni 30 minuti controlla GitHub e aggiorna da sola solo se c'è qualcosa di nuovo (gira col tuo utente,
+quando sei collegato; `-OgniMinuti 60` per cambiare frequenza):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\installa-aggiornamenti.ps1 -Automatico
+```
+
+Per togliere collegamento e operazione: stesso comando con `-Rimuovi`.
+
+**La pagina si aggiorna da sola.** In sviluppo il service worker della PWA è spento (quelli vecchi vengono
+rimossi automaticamente al primo caricamento), quindi niente più `Ctrl+Shift+R`: dopo l'aggiornamento la scheda
+aperta si ricarica con la versione nuova. Per provare la PWA offline in sviluppo metti `VGS_PWA_DEV=true` nel `.env`.
+Nella versione di produzione la PWA installata controlla le novità ogni 30 minuti e quando torni sull'app,
+e si aggiorna senza chiedere niente.
+
 ## Comandi utili
 
 ```powershell
