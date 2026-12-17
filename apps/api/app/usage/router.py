@@ -20,5 +20,6 @@ async def get_usage(user: User = Depends(current_user), db: AsyncSession = Depen
     return {
         **asdict(summary),
         "model": {"id": info.id, "name": info.model, "content_policy": info.content_policy,
+                  "provider": info.options.get("provider_name", ""), "mock": info.adapter == "mock",
                   "free": info.price_in_per_mtok == 0 and info.price_out_per_mtok == 0},
     }

@@ -7,7 +7,7 @@ import pytest
 
 from app.character.schema import load_sheet_file
 from app.core.config import get_settings
-from app.images.service import build_prompt, load_references
+from app.images.service import build_prompt, choose_provider, detect_shot, load_references
 from app.providers.base import ProviderError
 from app.providers.images import CloudflareImageProvider, ImageInfo, ImageRequest
 
@@ -29,8 +29,68 @@ def test_nora_has_visual_identity_and_face_reference():
 def test_prompt_puts_reference_and_scene():
     vi = load_sheet_file().visual_identity
     p = build_prompt(vi, "caffè al mattino in cucina", 1)
-    assert p.startswith("The woman in the reference image")
-    assert "caffè al mattino" in p and "non-explicit" in p
+    assert p.startswith("Casual selfie taken by the woman in the reference image")
+    assert "caffè al mattino" in p and "non-explicit" in p and "fully clothed" in p
+    assert "reference image" not in build_prompt(vi, "al mare", 0)
+    assert build_prompt(vi, "al mare", 1, "pro").startswith("Professional portrait")
+
+
+@pytest.mark.parametrize(
+    ("scene", "shot"),
+    [
+        ("at a cafe with a cappuccino", "selfie"),
+        ("mirror selfie in the hallway", "mirror"),
+        ("foto allo specchio col vestito nero", "mirror"),
+        ("outfit photo, face not visible, black dress, hallway mirror", "outfit"),
+        ("foto del vestito senza viso", "outfit"),
+        ("on the beach, taken by a friend", "friend"),
+        ("professional photo on a rooftop", "pro"),
+    ],
+)
+def test_detect_shot(scene, shot):
+    assert detect_shot(scene) == shot
+
+
+def test_outfit_prompt_has_no_face():
+    p = build_prompt(load_sheet_file().visual_identity, "black dress", 0, "outfit")
+    assert "copper-red hair" in p and "green eyes" not in p and "non-explicit" in p
+
+
+def test_light_model_when_face_is_hidden(monkeypatch, images_dir):
+    monkeypatch.setattr(get_settings(), "image_model", "cf-flux2-klein")
+
+    def used(scene, shot="selfie"):
+        provider, light = choose_provider(scene, shot)
+        assert light == (provider.info.id == "cf-flux2-klein-4b")
+        return provider.info.id
+
+    assert used("at the cafe") == "cf-flux2-klein"
+    assert used("on the beach with sunglasses") == "cf-flux2-klein-4b"
+    assert used("sul lungofiume, di spalle", "friend") == "cf-flux2-klein-4b"
+    assert used("black dress", "outfit") == "cf-flux2-klein-4b"
+
+    # Le foto leggere non consumano la scorta del modello fedele; finita la scorta si passa al leggero
+    for i in range(6):
+        (images_dir / f"20261217-12000{i}-0000000{i}-l.jpg").write_bytes(b"x")
+    assert used("at the cafe") == "cf-flux2-klein"
+    for i in range(6):
+        (images_dir / f"20261217-12000{i}-0000000{i}.jpg").write_bytes(b"x")
+    assert used("at the cafe") == "cf-flux2-klein-4b"
+
+
+async def test_light_photo_is_listed_and_served(logged, monkeypatch):
+    from app.images import service
+
+    mock = service.get_image_provider("mock-image")
+    monkeypatch.setattr(service, "choose_provider", lambda *_: (mock, True))
+    img = (await logged.post("/api/images", json={"scene": "vestito nero", "shot": "outfit"})).json()
+    assert img["name"].endswith("-l.png")
+    assert (await logged.get(img["url"])).status_code == 200
+    assert (await logged.get("/api/images")).json()[0]["name"] == img["name"]
+
+
+async def test_gallery_rejects_unknown_shot(logged):
+    assert (await logged.post("/api/images", json={"scene": "al mare", "shot": "drone"})).status_code == 422
 
 
 async def test_generate_list_and_download(logged, images_dir):
