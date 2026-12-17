@@ -95,6 +95,12 @@ docker compose exec api python -m app.auth.cli create-user andrea "Andrea"
 
 Ti chiede la password due volte (almeno 10 caratteri, non viene mostrata).
 
+Password dimenticata? Questo la cambia e chiude le sessioni aperte; chat e ricordi restano:
+
+```powershell
+docker compose exec api python -m app.auth.cli set-password andrea
+```
+
 ### 5. Prova
 
 Apri <http://localhost:5173>, entra, scrivi un messaggio. La risposta arriva parola per parola.
@@ -133,11 +139,7 @@ sospensione, e connesso a Internet. Scelte e sicurezza: [docs/decisions/0006-tel
    docker compose logs tunnel
    ```
    Poi, nella pagina **Machines**, menu ⋯ di `studio` → **Disable key expiry**, altrimenti il collegamento scade.
-4. L'indirizzo completo si legge con:
-   ```powershell
-   docker compose exec tunnel tailscale serve status
-   ```
-   Mettilo nel `.env` come `VGS_PUBLIC_URL=https://...`: **Aggiorna Nora** controllerà che risponda.
+4. Rilancia **Aggiorna Nora**: alla fine scrive l'indirizzo completo, `https://studio.<rete>.ts.net`.
 5. Sul telefono installa **Tailscale** dal Play Store ed entra con lo stesso account. Apri l'indirizzo con Chrome,
    fai il login, poi menu ⋮ → **Installa app**.
 
