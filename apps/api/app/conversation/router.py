@@ -16,6 +16,7 @@ from app.character.service import get_or_create_character
 from app.conversation.models import Conversation, Message
 from app.core.config import get_settings
 from app.core.db import SessionLocal, get_db, utcnow
+from app.memory import service as memory
 from app.providers.base import ChatMessage, ChatUsage, ProviderError
 from app.providers.registry import estimate_cost, get_chat_provider
 from app.usage.service import usage_summary
@@ -59,10 +60,14 @@ async def list_conversations(user: User = Depends(current_user), db: AsyncSessio
 
 @router.post("", response_model=ConversationOut, status_code=201)
 async def create_conversation(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    char, _ = await get_or_create_character(db, user)
+    char, sheet = await get_or_create_character(db, user)
     conv = Conversation(owner_id=user.id, character_id=char.id)
     db.add(conv)
     await db.commit()
+    # Iniziando una conversazione nuova, i messaggi rimasti in sospeso nelle altre diventano ricordi
+    if user.memory_enabled:
+        for other in await memory.conversations_with_pending(db, user.id, exclude=conv.id):
+            memory.schedule_extraction(user.id, other.id, sheet.name)
     return ConversationOut(id=conv.id, title=conv.title, updated_at=conv.updated_at)
 
 
@@ -116,10 +121,14 @@ async def send_message(
             .limit(get_settings().history_messages)
         )
     )[::-1]
-    prompt = [ChatMessage("system", build_system_prompt(sheet, provider.info.content_policy, user.display_name))]
+    remembered = memory.format_for_prompt(
+        await memory.memories_for_prompt(db, user, body.content.strip()), user.display_name
+    )
+    prompt = [ChatMessage("system", build_system_prompt(sheet, provider.info.content_policy, user.display_name, remembered))]
     prompt += [ChatMessage(m.role, m.content) for m in history]  # type: ignore[arg-type]
     user_out = MessageOut(id=user_msg.id, role="user", content=user_msg.content, created_at=user_msg.created_at)
     char_version = char.active_version
+    user_id, memory_on, extract_every, char_name = user.id, user.memory_enabled, get_settings().memory_extract_every, sheet.name
 
     async def events():
         yield _sse("user", user_out.model_dump())
@@ -154,6 +163,10 @@ async def send_message(
             out = MessageOut(
                 id=reply.id, role="assistant", content=reply.content, created_at=reply.created_at, model_id=reply.model_id
             )
+            # Ogni N messaggi dell'utente, i ricordi si aggiornano in sottofondo
+            fresh = await s.get(Conversation, conversation_id)
+            if memory_on and extract_every > 0 and fresh and await memory.pending_user_messages(s, fresh) >= extract_every:
+                memory.schedule_extraction(user_id, conversation_id, char_name)
         yield _sse("done", out.model_dump())
 
     return StreamingResponse(

@@ -40,3 +40,31 @@ class ChatProvider(Protocol):
 
 class ProviderError(Exception):
     """Errore del provider con un messaggio mostrabile all'utente."""
+
+
+async def complete(provider: ChatProvider, messages: list[ChatMessage], usage: ChatUsage) -> str:
+    """Risposta intera, senza streaming: serve ai lavori di servizio (es. estrazione dei ricordi)."""
+    return "".join([chunk async for chunk in provider.stream(messages, usage)]).strip()
+
+
+# Marcatore del prompt di estrazione dei ricordi: il provider finto lo riconosce e risponde in JSON.
+MEMORY_EXTRACTION_MARKER = "### ESTRAZIONE RICORDI ###"
+
+
+@dataclass
+class EmbeddingInfo:
+    """Una voce embedding_models di providers.yaml."""
+
+    id: str
+    adapter: str
+    model: str
+    dimensions: int
+    options: dict = field(default_factory=dict)
+
+
+class EmbeddingProvider(Protocol):
+    """Trasforma testi in vettori per la ricerca semantica dei ricordi."""
+
+    info: EmbeddingInfo
+
+    async def embed(self, texts: list[str]) -> list[list[float]]: ...

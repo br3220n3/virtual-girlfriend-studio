@@ -35,6 +35,21 @@ class Settings(BaseSettings):
     # Quanti messaggi recenti mandare al modello come contesto
     history_messages: int = 20
 
+    # Memoria (Fase 5)
+    # Modello che estrae i ricordi dalle conversazioni (vuoto = lo stesso della chat)
+    memory_model: str = ""
+    # Modello di embedding per la ricerca semantica, uno degli id embedding_models di providers.yaml
+    embedding_model: str = "local-multilingual"
+    # Dove il modello di embedding locale viene scaricato e tenuto
+    models_dir: Path = Path("/models")
+    # Ogni quanti messaggi tuoi si aggiornano i ricordi (1 chiamata al modello ogni N messaggi)
+    memory_extract_every: int = 6
+    # Quanti ricordi pertinenti al messaggio entrano nel prompt, e quanto devono somigliargli (0-1)
+    memory_top_k: int = 6
+    memory_min_similarity: float = 0.3
+    # Ricordi importanti (importanza >= 4) sempre presenti nel prompt, al massimo questi
+    memory_core_limit: int = 8
+
 
 @lru_cache
 def get_settings() -> Settings:

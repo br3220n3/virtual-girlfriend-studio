@@ -92,3 +92,23 @@ chat_models:
       base_url: http://host.docker.internal:11434/v1
       max_tokens: 700
       timeout_seconds: 180
+
+# Modelli di embedding per la memoria: trasformano i ricordi in vettori per ritrovarli per significato.
+# Il modello attivo si sceglie con VGS_EMBEDDING_MODEL nel file .env. Se lo cambi, all'avvio l'API
+# ricalcola da sola i vettori di tutti i ricordi: i ricordi non si perdono.
+#
+# Adapter:
+#   local = modello open source eseguito nel container (fastembed/ONNX, CPU): gratis, nessun dato esce dal PC
+#   hash  = senza modello, riconosce solo parole uguali: per test e prove offline
+embedding_models:
+  # Multilingue (italiano compreso), 384 dimensioni, ~220 MB, licenza Apache 2.0.
+  # Scaricato da Hugging Face al primo avvio e tenuto nel volume Docker "models".
+  - id: local-multilingual
+    adapter: local
+    model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    dimensions: 384
+
+  - id: hash
+    adapter: hash
+    model: hash-64
+    dimensions: 64

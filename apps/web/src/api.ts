@@ -34,6 +34,34 @@ export type Usage = {
 }
 export type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; model_id?: string | null }
 
+export type MemoryCategory = 'fact' | 'preference' | 'episode' | 'topic' | 'temporary'
+export type Memory = {
+  id: string
+  category: MemoryCategory
+  content: string
+  importance: number
+  status: 'active' | 'archived'
+  source: 'auto' | 'manual'
+  created_at: string
+  updated_at: string
+  expires_at: string | null
+  last_used_at: string | null
+  use_count: number
+  similarity: number | null
+}
+export type MemoryState = {
+  enabled: boolean
+  total: number
+  active: number
+  archived: number
+  pending_conversations: number
+  extract_every: number
+  embedding_model: string
+  categories: Record<MemoryCategory, string>
+  last_run: { at: string; added: number; updated: number; archived: number; error: string | null; model_id: string } | null
+}
+export type MemoryPatch = Partial<Pick<Memory, 'category' | 'content' | 'importance' | 'status'>> & { clear_expiry?: boolean }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message)
@@ -71,6 +99,18 @@ export const api = {
   newConversation: () => request<Conversation>('/api/conversations', { method: 'POST' }),
   messages: (id: string) => request<Message[]>(`/api/conversations/${id}/messages`),
   usage: () => request<Usage>('/api/usage'),
+  memoryState: () => request<MemoryState>('/api/memories/state'),
+  setMemoryEnabled: (enabled: boolean) =>
+    request<MemoryState>('/api/memories/settings', { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  memories: (q?: string) => request<Memory[]>(`/api/memories${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  addMemory: (m: { category: MemoryCategory; content: string; importance: number }) =>
+    request<Memory>('/api/memories', { method: 'POST', body: JSON.stringify(m) }),
+  editMemory: (id: string, patch: MemoryPatch) =>
+    request<Memory>(`/api/memories/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteMemory: (id: string) => request<void>(`/api/memories/${id}`, { method: 'DELETE' }),
+  deleteAllMemories: () => request<void>('/api/memories?confirm=CANCELLA', { method: 'DELETE' }),
+  extractMemories: () =>
+    request<{ added: number; updated: number; archived: number; errors: string[] }>('/api/memories/extract', { method: 'POST' }),
 }
 
 type StreamHandlers = {

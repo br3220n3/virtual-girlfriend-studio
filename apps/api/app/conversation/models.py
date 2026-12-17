@@ -15,6 +15,8 @@ class Conversation(TimestampMixin, Base):
     character_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("characters.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(200), default="Nuova conversazione")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Fin dove i messaggi sono già stati letti per estrarre i ricordi
+    memory_checkpoint_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Message(TimestampMixin, Base):

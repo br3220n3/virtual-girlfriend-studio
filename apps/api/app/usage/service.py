@@ -1,6 +1,6 @@
 """Controllo consumi: quanti messaggi e quanti dollari sono stati spesi oggi e nel mese.
 
-I conti si fanno sulle risposte salvate (tabella messages), quindi non serve una tabella in più.
+I conti si fanno sulle risposte salvate (tabella messages) più le estrazioni dei ricordi (memory_runs).
 Giorno e mese seguono il fuso orario impostato in VGS_TIMEZONE (default Europe/Rome).
 """
 import uuid
@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.conversation.models import Conversation, Message
 from app.core.config import get_settings
+from app.memory.models import MemoryRun
 
 
 @dataclass
@@ -56,6 +57,14 @@ async def usage_summary(db: AsyncSession, user_id: uuid.UUID) -> UsageSummary:
         await db.execute(select(func.count(), func.coalesce(func.sum(sub_day.c.cost_usd), 0)).select_from(sub_day))
     ).one()
     cost_month = await db.scalar(select(func.coalesce(func.sum(sub_month.c.cost_usd), 0)).select_from(sub_month))
+
+    def memory_cost(since):
+        return select(func.coalesce(func.sum(MemoryRun.cost_usd), 0)).where(
+            MemoryRun.owner_id == user_id, MemoryRun.created_at >= since
+        )
+
+    cost_today = float(cost_today) + float(await db.scalar(memory_cost(day_start)) or 0)
+    cost_month = float(cost_month or 0) + float(await db.scalar(memory_cost(month_start)) or 0)
     return UsageSummary(
         messages_today=int(count_today),
         cost_today_usd=float(cost_today),

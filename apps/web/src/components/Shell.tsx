@@ -3,13 +3,15 @@ import type { Character, User } from '../api'
 import Chat from '../pages/Chat'
 import Gallery from '../pages/Gallery'
 import Identity from '../pages/Identity'
+import Memories from '../pages/Memories'
 import Settings from '../pages/Settings'
 
-type Page = 'chat' | 'profile' | 'gallery' | 'settings'
+type Page = 'chat' | 'profile' | 'memories' | 'gallery' | 'settings'
 
 const TITLES: Record<Page, string> = {
   chat: 'La vostra conversazione',
   profile: 'Identità del personaggio',
+  memories: 'Ricordi',
   gallery: 'Galleria personale',
   settings: 'Impostazioni',
 }
@@ -45,7 +47,7 @@ export default function Shell({ user, character, onCharacterChange, onLogout }: 
           <nav className="nav">
             {(Object.keys(TITLES) as Page[]).map((p) => (
               <button key={p} className={p === page ? 'active' : ''} onClick={() => setPage(p)}>
-                {{ chat: '♡ Conversazione', profile: 'Identità', gallery: 'Galleria', settings: 'Impostazioni' }[p]}
+                {{ chat: '♡ Conversazione', profile: 'Identità', memories: 'Ricordi', gallery: 'Galleria', settings: 'Impostazioni' }[p]}
               </button>
             ))}
           </nav>
@@ -60,6 +62,7 @@ export default function Shell({ user, character, onCharacterChange, onLogout }: 
           </div>
           {page === 'chat' && <Chat user={user} character={character} />}
           {page === 'profile' && <Identity character={character} onChange={onCharacterChange} />}
+          {page === 'memories' && <Memories name={sheet.name} />}
           {page === 'gallery' && <Gallery />}
           {page === 'settings' && <Settings onLogout={onLogout} />}
         </main>
