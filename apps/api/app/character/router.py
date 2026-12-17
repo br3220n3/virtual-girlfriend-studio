@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +43,36 @@ async def rename(body: NameIn, user: User = Depends(current_user), db: AsyncSess
     if new_name and new_name != sheet.name:
         sheet.name = new_name
         await save_new_version(db, char, sheet, f"nome cambiato in {new_name}")
+    return CharacterOut(version=char.active_version, sheet=sheet)
+
+
+class LevelsIn(BaseModel):
+    """Intensità per nome: tratti per nome, gusti per area, difetti per nome."""
+
+    traits: dict[str, int] = {}
+    tastes: dict[str, int] = {}
+    flaws: dict[str, int] = {}
+
+
+@router.patch("/levels", response_model=CharacterOut)
+async def set_levels(body: LevelsIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Aggiorna le intensità (1-100) di tratti, gusti e difetti in una nuova versione della scheda."""
+    char, sheet = await get_or_create_character(db, user)
+    groups = [(sheet.traits, "name", body.traits), (sheet.tastes, "area", body.tastes), (sheet.flaws, "name", body.flaws)]
+    changed = []
+    for items, key, wanted in groups:
+        known = {getattr(i, key) for i in items}
+        if unknown := set(wanted) - known:
+            raise HTTPException(422, f"Voci sconosciute: {', '.join(sorted(unknown))}")
+        if bad := [n for n, v in wanted.items() if not 1 <= v <= 100]:
+            raise HTTPException(422, f"Livelli fuori scala (1-100): {', '.join(bad)}")
+        for item in items:
+            name = getattr(item, key)
+            if name in wanted and wanted[name] != item.level:
+                changed.append(f"{name} {item.level}→{wanted[name]}")
+                item.level = wanted[name]
+    if changed:
+        await save_new_version(db, char, sheet, "livelli: " + ", ".join(changed))
     return CharacterOut(version=char.active_version, sheet=sheet)
 
 

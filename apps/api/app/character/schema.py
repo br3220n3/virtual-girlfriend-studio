@@ -5,7 +5,10 @@ La scheda predefinita sta in characters/nora.yaml; nel database ogni modifica è
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# Intensità di tratti, gusti e difetti: 1 = appena accennato, 100 = dominante.
+Level = Field(default=50, ge=1, le=100)
 
 DEFAULT_SHEET_FILE = Path(__file__).resolve().parents[2] / "characters" / "nora.yaml"
 
@@ -23,6 +26,12 @@ class Trait(BaseModel):
     name: str
     how: str
     when: str
+    level: int = Level
+
+
+class Flaw(BaseModel):
+    name: str
+    level: int = Level
 
 
 class ToneExample(BaseModel):
@@ -34,6 +43,7 @@ class Taste(BaseModel):
     area: str
     loves: str
     dislikes: str = ""
+    level: int = Level
 
 
 class CharacterSheet(BaseModel):
@@ -47,13 +57,19 @@ class CharacterSheet(BaseModel):
     personal_project: str = ""
     core: str
     traits: list[Trait] = Field(min_length=1)
-    flaws: list[str] = []
+    flaws: list[Flaw] = []
     voice: list[str] = []
     tone_examples: list[ToneExample] = []
     tastes: list[Taste] = []
     favorite_topics: list[str] = []
     relationship: list[str] = []
     rules: list[str] = Field(min_length=1)
+
+    @field_validator("flaws", mode="before")
+    @classmethod
+    def _flaws_from_strings(cls, v):
+        # Le schede salvate prima dei livelli avevano i difetti come semplici frasi
+        return [{"name": f} if isinstance(f, str) else f for f in v or []]
 
 
 def load_sheet_file(path: Path = DEFAULT_SHEET_FILE) -> CharacterSheet:

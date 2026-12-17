@@ -100,3 +100,35 @@ button, input, select, textarea { font: inherit; }
 .card p + p { margin-top: 6px; }
 .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 4px; }
 .card ul strong { color: var(--text); font-weight: 600; }
+
+/* Cursori dei livelli (pagina Identità) */
+.levels { display: grid; gap: 12px; margin-bottom: 22px; }
+.levels-group { display: grid; gap: 4px; }
+.levels-group > p { margin-bottom: 6px; }
+.level { display: grid; gap: 2px; padding: 6px 0; }
+.level-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.level-name { color: var(--text); font-weight: 600; flex: 1; min-width: 0; }
+.level-band { color: var(--muted); font-size: 12px; }
+.level-value { min-width: 34px; text-align: center; font-weight: 700; color: #15161c; background: var(--c); border-radius: 8px; padding: 0 6px; font-variant-numeric: tabular-nums; }
+.level input[type='range'] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y;
+}
+.level input[type='range']::-webkit-slider-runnable-track {
+  height: 10px; border-radius: 10px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, #11131a), var(--c) var(--p), #11131a var(--p));
+  border: 1px solid var(--line);
+}
+.level input[type='range']::-moz-range-track { height: 10px; border-radius: 10px; background: #11131a; border: 1px solid var(--line); }
+.level input[type='range']::-moz-range-progress { height: 10px; border-radius: 10px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, #11131a), var(--c)); }
+.level input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%;
+  background: #fff; border: 4px solid var(--c); box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+.level input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid var(--c); box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.level input[type='range']:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: 10px; }
+.levels-bar { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; position: sticky; bottom: -22px; padding: 10px 0; background: rgba(25, 27, 36, .96); z-index: 1; }
+@media (max-width: 760px) {
+  .levels-bar { bottom: -14px; }
+  .levels-bar .action { flex: 1; text-align: center; }
+  .levels-bar .muted { flex-basis: 100%; }
+}
