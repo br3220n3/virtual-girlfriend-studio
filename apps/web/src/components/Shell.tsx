@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Character, type Usage, type User } from '../api'
 import Chat from '../pages/Chat'
+import AnimatedPortrait from './AnimatedPortrait'
 import Gallery from '../pages/Gallery'
 import Identity from '../pages/Identity'
 import Memories from '../pages/Memories'
@@ -46,7 +47,7 @@ export default function Shell({ user, character, onCharacterChange, onLogout }: 
       <div className="layout">
         <aside className="side">
           {hasFace ? (
-            <img className="portrait" src="/api/images/reference" alt={`Ritratto di ${sheet.name}`} onError={() => setHasFace(false)} />
+            <AnimatedPortrait name={sheet.name} onMissing={() => setHasFace(false)} />
           ) : (
             <div className="avatar">
               <small>Ritratto provvisorio</small>

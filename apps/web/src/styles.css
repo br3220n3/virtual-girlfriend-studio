@@ -32,6 +32,9 @@ button, input, select, textarea { font: inherit; }
 .layout { display: grid; grid-template-columns: 270px 1fr; gap: 18px; flex: 1; min-height: 0; }
 .side, .main { background: rgba(25, 27, 36, .94); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
 .side { padding: 18px; }
+.portrait-anim { position: relative; cursor: pointer; }
+.portrait-anim .clip { position: absolute; inset: 0; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.portrait-anim .clip.on { opacity: 1; }
 .portrait { display: block; width: 100%; height: 245px; object-fit: cover; object-position: 50% 20%; border-radius: 15px; }
 .avatar { height: 245px; border-radius: 15px; background: linear-gradient(145deg, #674451, #302633 55%, #191b24); display: flex; align-items: center; justify-content: center; text-align: center; padding: 18px; position: relative; overflow: hidden; }
 .avatar::before { content: ""; position: absolute; width: 170px; height: 210px; border-radius: 48% 48% 42% 42%; background: radial-gradient(circle at 50% 34%, #f2d5c6 0 23%, transparent 24%), linear-gradient(110deg, #a84f39, #e18b60 48%, #773b36); opacity: .88; transform: translateY(25px); }

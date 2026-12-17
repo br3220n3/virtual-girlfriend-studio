@@ -109,6 +109,7 @@ export type MemoryState = {
 }
 export type Shot = 'auto' | 'selfie' | 'mirror' | 'outfit' | 'friend' | 'pro'
 export type GeneratedImage = { name: string; url: string; created_at: string }
+export type Clip = { name: string; url: string }
 export type MemoryPatch = Partial<Pick<Memory, 'category' | 'content' | 'importance' | 'status'>> & { clear_expiry?: boolean }
 
 export class ApiError extends Error {
@@ -161,6 +162,7 @@ export const api = {
   deleteMemory: (id: string) => request<void>(`/api/memories/${id}`, { method: 'DELETE' }),
   deleteAllMemories: () => request<void>('/api/memories?confirm=CANCELLA', { method: 'DELETE' }),
   images: () => request<GeneratedImage[]>('/api/images'),
+  clips: () => request<Clip[]>('/api/images/clips'),
   createImage: (scene: string, orientation: 'portrait' | 'square' | 'landscape', shot: Shot) =>
     request<GeneratedImage>('/api/images', { method: 'POST', body: JSON.stringify({ scene, orientation, shot }) }),
   spontaneous: () => request<SpontaneousState>('/api/notifications/settings'),

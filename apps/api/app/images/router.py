@@ -67,6 +67,41 @@ async def reference_face(_: User = Depends(current_user)):
     raise HTTPException(404, "Nessuna foto di riferimento")
 
 
+_CLIP = re.compile(r"^[a-z0-9-]{1,40}\.mp4$")
+
+
+def _clips_dir() -> Path | None:
+    """Le clip animate stanno in clips/ accanto alla foto di riferimento (es. characters/nora/clips)."""
+    vi = load_sheet_file().visual_identity
+    for rel in (vi.reference_images if vi else []):
+        d = (CHARACTERS_DIR / rel).resolve().parent / "clips"
+        if CHARACTERS_DIR.resolve() in d.parents and d.is_dir():
+            return d
+    return None
+
+
+class ClipOut(BaseModel):
+    name: str
+    url: str
+
+
+@router.get("/clips", response_model=list[ClipOut])
+async def list_clips(_: User = Depends(current_user)):
+    """Ritratto animato: brevi clip del volto (sorriso, occhiolino...), generate una volta sola."""
+    d = _clips_dir()
+    if not d:
+        return []
+    return [ClipOut(name=p.stem, url=f"/api/images/clips/{p.name}") for p in sorted(d.iterdir()) if _CLIP.match(p.name)]
+
+
+@router.get("/clips/{name}")
+async def get_clip(name: str, _: User = Depends(current_user)):
+    d = _clips_dir()
+    if not d or not _CLIP.match(name) or not (d / name).is_file():
+        raise HTTPException(404, "Clip non trovata")
+    return FileResponse(d / name, media_type="video/mp4", headers={"Cache-Control": "private, max-age=86400"})
+
+
 @router.get("/{name}")
 async def get_image(name: str, _: User = Depends(current_user)):
     p = images_dir() / name
