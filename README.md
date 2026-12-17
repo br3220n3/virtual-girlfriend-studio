@@ -95,6 +95,12 @@ docker compose exec api python -m app.auth.cli create-user andrea "Andrea"
 
 Ti chiede la password due volte (almeno 10 caratteri, non viene mostrata).
 
+Password dimenticata? Questo la cambia e chiude le sessioni aperte; chat e ricordi restano:
+
+```powershell
+docker compose exec api python -m app.auth.cli set-password andrea
+```
+
 ### 5. Prova
 
 Apri <http://localhost:5173>, entra, scrivi un messaggio. La risposta arriva parola per parola.

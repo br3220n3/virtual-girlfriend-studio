@@ -163,3 +163,19 @@ async def test_login_rate_limit_ipv6_and_total(client, user):
         assert await attempt("203.0.113.1", PASSWORD) == 429
     finally:
         s.login_max_failures_total = old
+
+
+async def test_set_password_changes_login_and_closes_sessions(client):
+    from app.auth.service import create_user, set_password
+    from app.core.db import SessionLocal
+
+    async with SessionLocal() as db:
+        await create_user(db, "cambio", "Cambio", PASSWORD)
+    assert (await client.post("/api/auth/login", json={"username": "cambio", "password": PASSWORD})).status_code == 200
+    async with SessionLocal() as db:
+        assert await set_password(db, "Cambio", "password-nuova-456")
+        assert not await set_password(db, "nessuno", "password-nuova-456")
+    assert (await client.get("/api/auth/me")).status_code == 401
+    assert (await client.post("/api/auth/login", json={"username": "cambio", "password": PASSWORD})).status_code == 401
+    r = await client.post("/api/auth/login", json={"username": "cambio", "password": "password-nuova-456"})
+    assert r.status_code == 200

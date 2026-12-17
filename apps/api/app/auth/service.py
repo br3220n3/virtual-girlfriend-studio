@@ -18,6 +18,17 @@ async def create_user(db: AsyncSession, username: str, display_name: str, passwo
     return user
 
 
+async def set_password(db: AsyncSession, username: str, password: str) -> bool:
+    """Cambia la password e chiude tutte le sessioni dell'utente. False se l'utente non esiste."""
+    user = await db.scalar(select(User).where(User.username == username.lower()))
+    if user is None:
+        return False
+    user.password_hash = hash_password(password)
+    await db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    await db.commit()
+    return True
+
+
 async def authenticate(db: AsyncSession, username: str, password: str) -> User | None:
     user = await db.scalar(select(User).where(User.username == username.lower()))
     if user is None:
