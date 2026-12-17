@@ -1,0 +1,92 @@
+import json
+
+from tests.conftest import PASSWORD
+
+
+def parse_sse(body: str) -> list[tuple[str, dict]]:
+    events = []
+    for block in body.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        events.append((lines["event"], json.loads(lines["data"])))
+    return events
+
+
+async def test_health(client):
+    r = await client.get("/api/health")
+    assert r.json() == {"status": "ok", "database": "ok"}
+
+
+async def test_protected_routes_require_login(client):
+    for path in ("/api/auth/me", "/api/character", "/api/conversations"):
+        assert (await client.get(path)).status_code == 401
+
+
+async def test_wrong_password_is_rejected(client, user):
+    r = await client.post("/api/auth/login", json={"username": "andrea", "password": "sbagliata"})
+    assert r.status_code == 401
+    assert "vgs_session" not in r.cookies
+
+
+async def test_login_rate_limit(client, user):
+    for _ in range(5):
+        await client.post("/api/auth/login", json={"username": "andrea", "password": "sbagliata"})
+    r = await client.post("/api/auth/login", json={"username": "andrea", "password": PASSWORD})
+    assert r.status_code == 429
+
+
+async def test_login_me_logout(logged):
+    assert (await logged.get("/api/auth/me")).json() == {"username": "andrea", "display_name": "Andrea"}
+    assert (await logged.post("/api/auth/logout")).status_code == 204
+    logged.cookies.clear()
+    assert (await logged.get("/api/auth/me")).status_code == 401
+
+
+async def test_character_default_and_rename(logged):
+    r = await logged.get("/api/character")
+    assert r.status_code == 200
+    start = r.json()
+    assert start["sheet"]["narrative_age"] >= 21
+
+    r = await logged.patch("/api/character/name", json={"name": "Elena"})
+    assert r.json()["sheet"]["name"] == "Elena"
+    assert r.json()["version"] == start["version"] + 1
+
+    again = (await logged.get("/api/character")).json()
+    assert again["sheet"]["name"] == "Elena"
+    # Il resto della scheda non cambia
+    assert again["sheet"]["traits"] == start["sheet"]["traits"]
+
+
+async def test_chat_streams_and_persists(logged):
+    conv = (await logged.post("/api/conversations")).json()
+    r = await logged.post(f"/api/conversations/{conv['id']}/messages", json={"content": "Ciao, come stai?"})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+
+    events = parse_sse(r.text)
+    kinds = [e for e, _ in events]
+    assert kinds[0] == "user" and kinds[-1] == "done"
+    assert kinds.count("token") > 3
+    streamed = "".join(d["text"] for e, d in events if e == "token").strip()
+    done = events[-1][1]
+    assert done["content"] == streamed
+    assert "Ciao, come stai?" in streamed
+
+    msgs = (await logged.get(f"/api/conversations/{conv['id']}/messages")).json()
+    assert [m["role"] for m in msgs] == ["user", "assistant"]
+    assert msgs[1]["model_id"] == "mock"
+
+    convs = (await logged.get("/api/conversations")).json()
+    assert convs[0]["title"] == "Ciao, come stai?"
+
+
+async def test_cannot_read_other_users_conversation(logged):
+    from app.auth.service import create_user
+    from app.core.db import SessionLocal
+
+    conv = (await logged.post("/api/conversations")).json()
+    async with SessionLocal() as db:
+        await create_user(db, "intruso", "Intruso", "password-intruso-1")
+    logged.cookies.clear()
+    await logged.post("/api/auth/login", json={"username": "intruso", "password": "password-intruso-1"})
+    assert (await logged.get(f"/api/conversations/{conv['id']}/messages")).status_code == 404

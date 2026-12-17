@@ -1,0 +1,95 @@
+// Client minimale per l'API. I cookie di sessione viaggiano da soli: stesso dominio.
+
+export type User = { username: string; display_name: string }
+export type CharacterSheet = {
+  name: string
+  narrative_age: number
+  appearance: Record<string, string>
+  traits: string[]
+  biography: string
+  interests: string[]
+  speaking_style: string
+}
+export type Character = { version: number; sheet: CharacterSheet }
+export type Conversation = { id: string; title: string; updated_at: string }
+export type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; model_id?: string | null }
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message)
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+    credentials: 'same-origin',
+  })
+  if (!res.ok) {
+    let detail = res.statusText
+    try {
+      detail = (await res.json()).detail ?? detail
+    } catch {
+      /* risposta senza JSON */
+    }
+    throw new ApiError(res.status, typeof detail === 'string' ? detail : 'Errore')
+  }
+  return res.status === 204 ? (undefined as T) : res.json()
+}
+
+export const api = {
+  me: () => request<User>('/api/auth/me'),
+  login: (username: string, password: string) =>
+    request<User>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  character: () => request<Character>('/api/character'),
+  rename: (name: string) => request<Character>('/api/character/name', { method: 'PATCH', body: JSON.stringify({ name }) }),
+  conversations: () => request<Conversation[]>('/api/conversations'),
+  newConversation: () => request<Conversation>('/api/conversations', { method: 'POST' }),
+  messages: (id: string) => request<Message[]>(`/api/conversations/${id}/messages`),
+}
+
+type StreamHandlers = {
+  onUser: (m: Message) => void
+  onToken: (text: string) => void
+  onDone: (m: Message) => void
+  onError: (message: string) => void
+}
+
+/** Invia un messaggio e legge la risposta in streaming (Server-Sent Events su POST). */
+export async function sendMessage(conversationId: string, content: string, h: StreamHandlers): Promise<void> {
+  const res = await fetch(`/api/conversations/${conversationId}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ content }),
+  })
+  if (!res.ok || !res.body) {
+    h.onError(res.status === 401 ? 'Sessione scaduta, rifai il login.' : 'Invio non riuscito.')
+    return
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+    let sep: number
+    while ((sep = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, sep)
+      buffer = buffer.slice(sep + 2)
+      let event = 'message'
+      let data = ''
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event: ')) event = line.slice(7)
+        else if (line.startsWith('data: ')) data += line.slice(6)
+      }
+      const payload = data ? JSON.parse(data) : {}
+      if (event === 'user') h.onUser(payload)
+      else if (event === 'token') h.onToken(payload.text)
+      else if (event === 'done') h.onDone(payload)
+      else if (event === 'error') h.onError(payload.message)
+    }
+  }
+}

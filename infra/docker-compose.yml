@@ -1,0 +1,55 @@
+# Ambiente di sviluppo completo. Dalla cartella del progetto:
+#   docker compose -f infra/docker-compose.yml up --build
+name: vgs
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: vgs
+      POSTGRES_PASSWORD: vgs
+      POSTGRES_DB: vgs
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vgs -d vgs"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ../apps/api
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      VGS_DATABASE_URL: postgresql+psycopg://vgs:vgs@db:5432/vgs
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ../apps/api:/app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: node:22-slim
+    working_dir: /web
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    environment:
+      VGS_API_PROXY: http://api:8000
+      VGS_POLLING: "true"
+    volumes:
+      - ../apps/web:/web
+      - web_node_modules:/web/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  web_node_modules:

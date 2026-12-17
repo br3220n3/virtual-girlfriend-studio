@@ -1,2 +1,135 @@
-# virtual-girlfriend-studio
-fidanzata virtuale
+# Virtual Girlfriend Studio
+
+Personaggio AI originale e persistente, usabile da PC Windows e da Android come PWA.
+Il personaggio (identità, ricordi, aspetto) vive nell'app; i modelli AI sono pezzi sostituibili.
+
+- Analisi e architettura (Fase 1): [documento di progetto](https://claude.ai/artifact/CGYjWZYBPK862zYveaEhiA)
+- Decisioni architetturali: [`docs/decisions/`](docs/decisions/)
+
+## Stato
+
+**Milestone 1 — "lo scheletro che respira"** (Fase 2). Funziona:
+
+- login con utente e password (Argon2id, sessione in cookie HttpOnly lato server, limite ai tentativi);
+- chat con risposte in streaming da un **provider finto** (costo zero, nessuna chiave API);
+- conversazioni e messaggi salvati in PostgreSQL, ritrovati dopo un riavvio e da un altro dispositivo;
+- nome del personaggio modificabile, con versioni della scheda;
+- PWA installabile (manifest + service worker);
+- 8 test automatici sull'API.
+
+Non ancora: modello AI reale (Fase 4), memoria (Fase 5), immagini (Fase 6), notifiche (Fase 8), deploy su server (Fase 7).
+
+## Struttura
+
+```
+apps/
+  api/                 FastAPI (Python 3.13, uv)
+    app/
+      core/            config, database, sicurezza
+      auth/            login, sessioni, comando per creare utenti
+      character/       Modulo A: scheda del personaggio e prompt di sistema
+      conversation/    Modulo B: conversazioni, messaggi, streaming
+      providers/       interfacce dei provider AI + provider finto
+      memory/ images/ notifications/   moduli delle fasi successive (vuoti)
+    migrations/        Alembic
+    providers.yaml     modelli disponibili e loro limiti di contenuto
+    tests/
+  web/                 PWA React + Vite + TypeScript
+infra/
+  docker-compose.yml   ambiente di sviluppo completo
+docs/decisions/        perché abbiamo scelto cosa
+```
+
+## Avvio su Windows
+
+### 1. Prerequisiti (una volta sola)
+
+Servono solo Git e Docker Desktop. Da PowerShell:
+
+```powershell
+winget install --id Git.Git -e
+winget install --id Docker.DockerDesktop -e
+```
+
+Riavvia il PC se Docker Desktop lo chiede, aprilo e attendi che dica "Engine running".
+Facoltativi, per lavorare sul codice: `winget install --id Microsoft.VisualStudioCode -e`.
+
+### 2. Scarica il progetto
+
+```powershell
+mkdir C:\Progetti -Force
+cd C:\Progetti
+git clone https://github.com/br3220n3/virtual-girlfriend-studio.git
+cd virtual-girlfriend-studio
+Copy-Item .env.example .env
+```
+
+### 3. Avvia tutto
+
+```powershell
+docker compose -f infra/docker-compose.yml up --build
+```
+
+La prima volta scarica le immagini e installa le dipendenze: qualche minuto.
+È pronto quando nel log compaiono `Application startup complete` (api) e `Local: http://localhost:5173/` (web).
+Lascia questa finestra aperta; per fermare tutto premi `Ctrl+C`.
+
+### 4. Crea il tuo utente
+
+In una **seconda** finestra PowerShell, nella cartella del progetto:
+
+```powershell
+docker compose -f infra/docker-compose.yml exec api python -m app.auth.cli create-user andrea "Andrea"
+```
+
+Ti chiede la password due volte (almeno 10 caratteri, non viene mostrata).
+
+### 5. Prova
+
+Apri <http://localhost:5173>, entra, scrivi un messaggio. La risposta arriva parola per parola.
+
+## Verifica del milestone 1
+
+| # | Verifica | Come |
+|---|---|---|
+| 1 | L'API è viva | <http://localhost:5173/api/health> risponde `{"status":"ok","database":"ok"}` |
+| 2 | Login corretto e sbagliato | Password sbagliata: "Credenziali non valide". Giusta: entri |
+| 3 | Chat in streaming | Il testo compare un po' alla volta |
+| 4 | Persistenza | `Ctrl+C`, poi di nuovo `docker compose -f infra/docker-compose.yml up`: i messaggi ci sono ancora |
+| 5 | Nome modificabile | Identità → cambia nome → Salva: cambia nella sidebar e resta dopo il riavvio |
+| 6 | Test automatici | `docker compose -f infra/docker-compose.yml exec -e VGS_TEST_ADMIN_URL=postgresql://vgs:vgs@db:5432/vgs api pytest -q` → `8 passed` |
+| 7 | Installazione su Android | Vedi sotto |
+
+Documentazione interattiva dell'API: <http://localhost:8000/api/docs>.
+
+### Provare la PWA su Android
+
+Android installa una PWA solo da HTTPS. Per provarla senza server, un tunnel temporaneo e gratuito di Cloudflare
+(nessun account necessario):
+
+```powershell
+winget install --id Cloudflare.cloudflared -e
+cloudflared tunnel --url http://localhost:5173
+```
+
+Il comando stampa un indirizzo `https://<parole-a-caso>.trycloudflare.com`. Aprilo con Chrome sul telefono,
+entra, poi menu ⋮ → **Installa app** (o "Aggiungi a schermata Home"). Chiudi il tunnel con `Ctrl+C` quando hai finito:
+finché è aperto, chiunque abbia l'indirizzo vede la pagina di login.
+
+## Comandi utili
+
+```powershell
+# Ferma e cancella anche il database di sviluppo (riparti da zero)
+docker compose -f infra/docker-compose.yml down -v
+
+# Log di un servizio
+docker compose -f infra/docker-compose.yml logs -f api
+
+# Console del database
+docker compose -f infra/docker-compose.yml exec db psql -U vgs
+```
+
+## Costi
+
+Milestone 1: zero. Nessun servizio a pagamento, nessuna chiave API.
+La stima completa (server, LLM, immagini) è nel documento di progetto.
