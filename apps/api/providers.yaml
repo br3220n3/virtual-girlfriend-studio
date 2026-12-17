@@ -112,3 +112,35 @@ embedding_models:
     adapter: hash
     model: hash-64
     dimensions: 64
+
+# Modelli d'immagine (Fase 6). Il modello attivo si sceglie con VGS_IMAGE_MODEL nel file .env.
+# Il volto resta coerente perché ogni immagine parte dalle foto di riferimento in characters/
+# (visual_identity della scheda). Contenuti sempre non espliciti.
+image_models:
+  # Immagine finta a tinta unita: nessuna chiave, nessun costo. Per sviluppo e test.
+  - id: mock-image
+    adapter: mock
+    model: mock-image-1
+
+  # Cloudflare Workers AI, FLUX.2 [klein] 9B: veloce, fino a 4 foto di riferimento.
+  # Gratis fino a 10.000 Neuron al giorno (verificato 17/12/2026 su developers.cloudflare.com/workers-ai/platform/pricing).
+  # Sul piano Workers Free, finita la quota la richiesta fallisce: non si paga nulla.
+  # Servono VGS_CF_ACCOUNT_ID e VGS_CF_API_TOKEN (token con permesso "Workers AI").
+  # Termini del modello: https://bfl.ai/legal/terms-of-service
+  - id: cf-flux2-klein
+    adapter: cloudflare
+    model: "@cf/black-forest-labs/flux-2-klein-9b"
+    content_policy: suggestive
+    max_references: 4
+    options:
+      timeout_seconds: 120
+
+  # FLUX.2 [dev]: più dettagliato e realistico, ma consuma più quota per immagine.
+  - id: cf-flux2-dev
+    adapter: cloudflare
+    model: "@cf/black-forest-labs/flux-2-dev"
+    content_policy: suggestive
+    max_references: 3
+    options:
+      steps: 25
+      timeout_seconds: 180

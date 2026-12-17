@@ -9,6 +9,7 @@ from app.auth.router import router as auth_router
 from app.character.router import router as character_router
 from app.conversation.router import router as conversation_router
 from app.core.db import SessionLocal, engine
+from app.images.router import router as images_router
 from app.memory.router import router as memory_router
 from app.memory.service import reembed_stale
 from app.providers.registry import get_embedding_provider
@@ -46,6 +47,7 @@ app.include_router(character_router)
 app.include_router(conversation_router)
 app.include_router(usage_router)
 app.include_router(memory_router)
+app.include_router(images_router)
 
 
 @app.get("/api/health", tags=["system"])

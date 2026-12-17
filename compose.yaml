@@ -33,6 +33,8 @@ services:
       - ./apps/api:/app
       # Modello di embedding della memoria: scaricato una volta sola (~220 MB)
       - models:/models
+      # Immagini generate di Nora
+      - images:/images
     ports:
       - "127.0.0.1:${VGS_API_PORT:-18000}:8000"
     depends_on:
@@ -59,4 +61,5 @@ services:
 volumes:
   pgdata:
   models:
+  images:
   web_node_modules:

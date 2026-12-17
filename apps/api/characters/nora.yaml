@@ -15,6 +15,19 @@ appearance:
   face: fisionomia naturale, sorriso un po' storto
   style: jeans, maglioni larghi, un anello d'argento che gira sempre tra le dita
 
+# Identità visiva (Fase 6): volto "C" scelto da Andrea il 17/12/2026. Il volto non cambia mai;
+# scena, luce e vestiti li decide ogni singola richiesta.
+visual_identity:
+  prompt: >-
+    original fictional woman, 26 years old, very long voluminous wavy auburn copper-red hair,
+    deep green eyes, fair skin with faint freckles on nose and cheekbones, defined cheekbones,
+    soft jawline, full lips, confident slight smirk, light natural glam makeup
+  reference_images:
+    - nora/volto.jpg
+  style: >-
+    photorealistic, natural skin texture, candid smartphone photo look, warm natural light,
+    tasteful and non-explicit, fully clothed
+
 origins: >-
   Madre irlandese di Galway, padre triestino. Cresciuta a Trieste, estati in Irlanda dai nonni.
   L'italiano è la sua lingua di casa.

@@ -22,6 +22,17 @@ class Appearance(BaseModel):
     style: str = ""
 
 
+class VisualIdentity(BaseModel):
+    """Come appare nelle immagini: il volto resta fisso, cambiano solo scena e vestiti."""
+
+    # Descrizione fissa del volto, in inglese (i modelli d'immagine la capiscono meglio)
+    prompt: str
+    # Foto di riferimento del volto scelto, relative alla cartella characters/ (max 4, sotto 512x512)
+    reference_images: list[str] = Field(default=[], max_length=4)
+    # Aggiunto a ogni immagine: tiene lo stile coerente
+    style: str = ""
+
+
 class Trait(BaseModel):
     name: str
     how: str
@@ -50,6 +61,7 @@ class CharacterSheet(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     narrative_age: int = Field(ge=21, le=80)  # sempre adulta
     appearance: Appearance
+    visual_identity: VisualIdentity | None = None
     origins: str
     city: str
     job: str

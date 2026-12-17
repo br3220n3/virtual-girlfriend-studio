@@ -6,6 +6,7 @@ import yaml
 
 from app.core.config import get_settings
 from app.providers.base import ChatProvider, EmbeddingInfo, EmbeddingProvider, ModelInfo
+from app.providers.images import IMAGE_ADAPTERS, ImageInfo, ImageProvider
 from app.providers.embeddings import FastEmbedProvider, HashEmbeddingProvider
 from app.providers.mock import MockProvider
 from app.providers.openai_compat import OpenAICompatProvider
@@ -71,3 +72,19 @@ def get_embedding_provider(model_id: str | None = None) -> EmbeddingProvider:
 def get_memory_provider() -> ChatProvider:
     """Il modello che estrae i ricordi: quello indicato in VGS_MEMORY_MODEL, altrimenti quello della chat."""
     return get_chat_provider(get_settings().memory_model or None)
+
+
+@lru_cache
+def load_image_models(path: Path | None = None) -> dict[str, ImageInfo]:
+    return {m["id"]: ImageInfo(**m) for m in _read(path).get("image_models", [])}
+
+
+def get_image_provider(model_id: str | None = None) -> ImageProvider:
+    model_id = model_id or get_settings().image_model
+    models = load_image_models()
+    if model_id not in models:
+        raise ValueError(f"Modello d'immagine '{model_id}' non presente in providers.yaml")
+    info = models[model_id]
+    if info.adapter not in IMAGE_ADAPTERS:
+        raise ValueError(f"Adapter d'immagine '{info.adapter}' non disponibile")
+    return IMAGE_ADAPTERS[info.adapter](info)

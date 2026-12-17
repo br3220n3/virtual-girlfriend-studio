@@ -1,1 +1,1 @@
-"""Modulo previsto nelle fasi successive. Vuoto nel milestone 1."""
+"""Immagini di Nora con volto coerente (Fase 6)."""

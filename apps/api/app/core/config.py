@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     # Ricordi importanti (importanza >= 4) sempre presenti nel prompt, al massimo questi
     memory_core_limit: int = 8
 
+    # Immagini (Fase 6)
+    # Modello d'immagine attivo, uno degli id image_models di providers.yaml
+    image_model: str = "mock-image"
+    # Dove si salvano le immagini generate
+    images_dir: Path = Path("/images")
+    # Massimo di immagini al giorno (0 = nessun limite): protegge la quota gratuita
+    daily_image_limit: int = 20
+
 
 @lru_cache
 def get_settings() -> Settings:
