@@ -166,3 +166,13 @@ async def test_cloudflare_needs_keys(monkeypatch):
 async def test_reference_face_served(logged):
     r = await logged.get("/api/images/reference")
     assert r.status_code == 200 and r.content[:2] == b"\xff\xd8"
+
+
+async def test_portrait_clips_listed_and_served(logged):
+    r = await logged.get("/api/images/clips")
+    assert r.status_code == 200
+    names = {c["name"] for c in r.json()}
+    assert {"sorriso", "occhiolino"} <= names
+    v = await logged.get("/api/images/clips/sorriso.mp4")
+    assert v.status_code == 200 and v.headers["content-type"] == "video/mp4" and v.content[4:8] == b"ftyp"
+    assert (await logged.get("/api/images/clips/..%2Fvolto.jpg")).status_code == 404
