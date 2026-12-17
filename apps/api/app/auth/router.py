@@ -1,3 +1,5 @@
+from ipaddress import ip_address, ip_network
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,9 +23,15 @@ class UserOut(BaseModel):
 
 
 def _client_ip(request: Request) -> str:
-    # Dietro Caddy l'IP reale arriva in X-Forwarded-For.
+    # Dietro Caddy l'IP reale arriva in X-Forwarded-For (Caddy lo riscrive: il visitatore non può falsificarlo).
     fwd = request.headers.get("x-forwarded-for")
-    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
+    raw = fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
+    try:
+        ip = ip_address(raw)
+    except ValueError:
+        return raw
+    # Una linea IPv6 ha miliardi di indirizzi (/64): contano come uno solo, altrimenti il limite si aggira.
+    return str(ip_network((ip, 64), strict=False)) if ip.version == 6 else raw
 
 
 @router.post("/login", response_model=UserOut)
@@ -43,7 +51,8 @@ async def login(body: LoginIn, request: Request, response: Response, db: AsyncSe
         token,
         max_age=s.session_ttl_days * 86400,
         httponly=True,
-        secure=s.cookie_secure,
+        # Dal tunnel HTTPS il cookie è sempre Secure, anche se in locale si usa http://localhost
+        secure=s.cookie_secure or request.headers.get("x-forwarded-proto") == "https",
         samesite="strict",
         path="/",
     )

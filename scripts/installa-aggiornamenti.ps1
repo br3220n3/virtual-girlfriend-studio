@@ -51,11 +51,13 @@ if ($Automatico) {
         -WorkingDirectory (Split-Path -Parent $PSScriptRoot)
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) `
         -RepetitionInterval (New-TimeSpan -Minutes $OgniMinuti)
+    # Anche all'accesso a Windows: avvia Docker, che riaccende da solo Nora e il tunnel per il telefono.
+    $accesso = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
     $impostazioni = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
         -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     # Gira come il tuo utente, solo quando sei collegato: usa il tuo login GitHub e il tuo Docker Desktop.
     $principale = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
-    Register-ScheduledTask -TaskName $NomeTask -Action $azione -Trigger $trigger -Settings $impostazioni `
+    Register-ScheduledTask -TaskName $NomeTask -Action $azione -Trigger @($trigger, $accesso) -Settings $impostazioni `
         -Principal $principale -Description 'Controlla GitHub e aggiorna Virtual Girlfriend Studio se ci sono novità' -Force | Out-Null
     Write-Host "Attivato l'aggiornamento automatico: ogni $OgniMinuti minuti controlla GitHub." -ForegroundColor Green
     Write-Host 'Il registro è in logs\aggiorna.log. Per toglierlo: rilancia questo script con -Rimuovi.'

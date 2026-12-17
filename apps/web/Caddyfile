@@ -1,0 +1,57 @@
+# Ingresso dell'app da Internet. Ci arriva solo il tunnel HTTPS (servizio "tunnel" di compose.yaml):
+# nessuna porta è aperta sul PC o sul router.
+{
+	admin off
+	auto_https off
+	servers {
+		# Il tunnel è sulla rete privata di Docker: solo a lui crediamo sull'IP reale del visitatore.
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+	}
+}
+
+:8080 {
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		-Server
+	}
+
+	# Documentazione dell'API e stato del database: solo dal PC.
+	@solo_pc path /api/docs /api/docs/* /api/openapi.json /api/health
+	handle @solo_pc {
+		respond 404
+	}
+
+	handle /api/* {
+		# Dati e foto sono privati: nessuna cache lungo la strada deve conservarli.
+		# (Le foto hanno già la loro regola: le tiene solo il telefono.)
+		header ?Cache-Control "private, no-store"
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-For {client_ip}
+			# Qui si arriva solo in HTTPS: l'API mette il cookie di sessione "Secure".
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		root * /srv
+		encode
+		# I file in /assets hanno un nome diverso a ogni versione; tutto il resto va sempre ricontrollato.
+		@versionati path /assets/*
+		header @versionati Cache-Control "public, max-age=31536000, immutable"
+		@altri not path /assets/*
+		header @altri Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
