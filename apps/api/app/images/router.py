@@ -21,14 +21,14 @@ from app.images.service import CHARACTERS_DIR, ImageError, generate_image, image
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 
-_NAME = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{8}\.(png|jpg)$")
+_NAME = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{8}(-l)?\.(png|jpg)$")
 
 
 class ImageIn(BaseModel):
     scene: str = Field(min_length=3, max_length=600, description="La scena, in italiano o in inglese")
     orientation: str = Field(default="portrait", pattern="^(portrait|square|landscape)$")
     # auto = selfie, salvo che la scena dica altro
-    shot: str = Field(default="auto", pattern="^(auto|selfie|mirror|friend|pro)$")
+    shot: str = Field(default="auto", pattern="^(auto|selfie|mirror|outfit|friend|pro)$")
 
 
 class ImageOut(BaseModel):

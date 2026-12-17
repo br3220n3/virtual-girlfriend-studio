@@ -66,6 +66,7 @@ export default function Gallery() {
           <select value={shot} onChange={(e) => setShot(e.target.value as Shot)}>
             <option value="selfie">Selfie col telefono</option>
             <option value="mirror">Selfie allo specchio</option>
+            <option value="outfit">Outfit, senza viso</option>
             <option value="friend">Scattata da un'amica</option>
             <option value="pro">Da fotografo</option>
           </select>

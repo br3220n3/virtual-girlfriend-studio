@@ -60,7 +60,7 @@ export type MemoryState = {
   categories: Record<MemoryCategory, string>
   last_run: { at: string; added: number; updated: number; archived: number; error: string | null; model_id: string } | null
 }
-export type Shot = 'auto' | 'selfie' | 'mirror' | 'friend' | 'pro'
+export type Shot = 'auto' | 'selfie' | 'mirror' | 'outfit' | 'friend' | 'pro'
 export type GeneratedImage = { name: string; url: string; created_at: string }
 export type MemoryPatch = Partial<Pick<Memory, 'category' | 'content' | 'importance' | 'status'>> & { clear_expiry?: boolean }
 

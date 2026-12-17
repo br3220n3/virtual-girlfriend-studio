@@ -27,6 +27,8 @@ class VisualIdentity(BaseModel):
 
     # Descrizione fissa del volto, in inglese (i modelli d'immagine la capiscono meglio)
     prompt: str
+    # Come sopra ma senza il volto, per le foto in cui il viso resta fuori
+    body_prompt: str = ""
     # Foto di riferimento del volto scelto, relative alla cartella characters/ (max 4, sotto 512x512)
     reference_images: list[str] = Field(default=[], max_length=4)
     # Aggiunto a ogni immagine: tiene lo stile coerente

@@ -22,6 +22,8 @@ visual_identity:
     original fictional woman, 26 years old, very long voluminous wavy auburn copper-red hair,
     deep green eyes, fair skin with faint freckles on nose and cheekbones, defined cheekbones,
     soft jawline, full lips, confident slight smirk, light natural glam makeup
+  body_prompt: >-
+    a 26 years old woman with very long wavy copper-red hair falling over her shoulders, fair skin, slim figure
   reference_images:
     - nora/volto.jpg
   style: >-

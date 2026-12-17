@@ -5,14 +5,14 @@ Il tag non si mostra mai: PhotoTagFilter lo toglie dallo streaming e ne ricava l
 """
 import re
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from app.character.schema import DEFAULT_SHEET_FILE, CharacterSheet, VisualIdentity, load_sheet_file
 from app.core.config import get_settings
 from app.providers.base import ProviderError
-from app.providers.images import ImageRequest
+from app.providers.images import ImageProvider, ImageRequest
 from app.providers.registry import get_image_provider
 
 CHARACTERS_DIR = DEFAULT_SHEET_FILE.parent
@@ -45,10 +45,19 @@ SHOTS = {
         "the phone is visible in the reflection and does not cover her face",
         _PHONE,
     ),
+    # Senza volto: niente foto di riferimento, basta il modello leggero
+    "outfit": (
+        "Mirror photo of an outfit, taken with a phone by {who}, framed strictly from the neck down to the shoes: "
+        "the top edge of the picture cuts at her neck, her head and face are completely out of the frame",
+        f"{_PHONE}. Headless crop, no face visible anywhere",
+    ),
     "friend": (f"Casual phone photo of {_WHO}, taken by a friend standing nearby", _PHONE),
     "pro": (f"Professional portrait photo of {_WHO}", "Professional photography, careful composition and light"),
 }
 _SHOT_WORDS = [
+    ("outfit", re.compile(
+        r"\b(outfit (?:photo|selfie)|face not visible|no face|from the neck down|head out of (?:the )?frame|"
+        r"senza (?:il )?(?:viso|volto|faccia)|dal collo in gi[uù])(?!\w)", re.IGNORECASE)),
     ("mirror", re.compile(r"\b(mirror|specchio)\b", re.IGNORECASE)),
     ("pro", re.compile(r"\b(professional\w*|photo ?shoot|fotografo|servizio fotografico)\b", re.IGNORECASE)),
     ("friend", re.compile(r"\b(taken by|scattata da|fatta da)\b", re.IGNORECASE)),
@@ -60,13 +69,25 @@ def detect_shot(scene: str) -> str:
     return next((shot for shot, words in _SHOT_WORDS if words.search(scene)), "selfie")
 
 
+# Scene in cui il viso si vede poco anche se è nell'inquadratura
+_FACE_COVERED = re.compile(
+    r"\b(sunglasses|occhiali da sole|from behind|back to the camera|di spalle|face (?:hidden|covered))\b", re.IGNORECASE
+)
+LIGHT_SUFFIX = "-l"
+
+
+def face_matters(scene: str, shot: str) -> bool:
+    return shot != "outfit" and not _FACE_COVERED.search(scene)
+
+
 PHOTO_RULES = (
     "## Foto\n"
     "Puoi mandare foto tue in questa chat. Quando ti chiedono una foto, un selfie o un'immagine (o di rifarne una), "
     "scrivi una o due frasi e chiudi il messaggio con una riga in questo formato esatto:\n"
     "[FOTO: descrizione in inglese della scena: dove sei, cosa fai, cosa indossi, che luce c'è]\n"
     "Sono selfie che ti scatti tu col telefono, quindi una mano è occupata: descrivi solo cose possibili così. "
-    "Se deve vedersi il vestito o la figura intera scrivi 'mirror selfie'. Solo se te lo chiede lui scrivi "
+    "Se chiede il vestito, il look o il corpo scrivi 'outfit photo, face not visible' e descrivi i vestiti. "
+    "Se vuole la figura intera col viso scrivi 'mirror selfie'. All'aperto col sole puoi avere 'sunglasses'. Solo se te lo chiede lui scrivi "
     "'taken by a friend' o 'professional photo'.\n"
     "La foto la allega l'app: non dire mai che non puoi mandarla o che non hai una fotocamera, anche se l'hai detto "
     "prima. Sei sempre vestita e la scena non è mai esplicita. Se non ti chiedono una foto, non usare il formato."
@@ -92,6 +113,11 @@ class ImageError(Exception):
 
 def build_prompt(identity: VisualIdentity, scene: str, n_refs: int, shot: str = "selfie") -> str:
     opening, look = SHOTS[shot]
+    if shot == "outfit":
+        # Descrivere il volto lo farebbe comparire: si usa solo la descrizione del corpo
+        body = identity.body_prompt or getattr(load_sheet_file().visual_identity, "body_prompt", "")
+        opening = opening.format(who=body.strip() or "a woman")
+        return ". ".join([opening, f"Scene: {scene.strip()}", f"{look}. Tasteful, non-explicit, fully clothed"])
     if not n_refs:
         opening = opening.replace(_WHO, "a woman")
     elif n_refs > 1:
@@ -119,6 +145,26 @@ def images_dir() -> Path:
     return d
 
 
+def _main_photos_today() -> int:
+    """Foto fatte oggi col modello principale. La quota di Cloudflare riparte a mezzanotte UTC."""
+    midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    return sum(
+        1 for p in images_dir().glob("*-*") if not p.stem.endswith(LIGHT_SUFFIX) and p.stat().st_mtime >= midnight
+    )
+
+
+def choose_provider(scene: str, shot: str) -> tuple[ImageProvider, bool]:
+    """Il modello fedele quando il viso conta, quello leggero altrimenti o a scorta finita. (provider, è leggero)"""
+    main = get_image_provider()
+    light_id = main.info.options.get("light_model")
+    if not light_id:
+        return main, False
+    cap = main.info.options.get("max_per_day", 0)
+    if face_matters(scene, shot) and not (cap and _main_photos_today() >= cap):
+        return main, False
+    return get_image_provider(light_id), True
+
+
 def check_scene(text: str) -> None:
     if _BLOCKED.search(text):
         raise ImageError(422, "Le immagini restano non esplicite: prova con un'altra scena.")
@@ -137,9 +183,11 @@ async def generate_image(sheet: CharacterSheet, scene: str, orientation: str = "
     if identity is None:
         raise ImageError(409, "La scheda non ha un'identità visiva (visual_identity).")
 
-    provider = get_image_provider()
-    refs = load_references(identity, provider.info.max_references)
-    prompt = build_prompt(identity, scene, len(refs), detect_shot(scene) if shot == "auto" else shot)
+    if shot == "auto":
+        shot = detect_shot(scene)
+    provider, light = choose_provider(scene, shot)
+    refs = [] if shot == "outfit" else load_references(identity, provider.info.max_references)
+    prompt = build_prompt(identity, scene, len(refs), shot)
     w, h = SIZES[orientation]
     try:
         data = await provider.generate(ImageRequest(prompt, w, h, refs))
@@ -147,7 +195,7 @@ async def generate_image(sheet: CharacterSheet, scene: str, orientation: str = "
         raise ImageError(502, str(e)) from e
 
     ext = "png" if data[:4] == b"\x89PNG" else "jpg"
-    path = images_dir() / f"{now:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.{ext}"
+    path = images_dir() / f"{now:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}{LIGHT_SUFFIX if light else ''}.{ext}"
     path.write_bytes(data)
     return path
 
