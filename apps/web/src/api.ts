@@ -60,6 +60,7 @@ export type MemoryState = {
   categories: Record<MemoryCategory, string>
   last_run: { at: string; added: number; updated: number; archived: number; error: string | null; model_id: string } | null
 }
+export type GeneratedImage = { name: string; url: string; created_at: string }
 export type MemoryPatch = Partial<Pick<Memory, 'category' | 'content' | 'importance' | 'status'>> & { clear_expiry?: boolean }
 
 export class ApiError extends Error {
@@ -109,6 +110,9 @@ export const api = {
     request<Memory>(`/api/memories/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteMemory: (id: string) => request<void>(`/api/memories/${id}`, { method: 'DELETE' }),
   deleteAllMemories: () => request<void>('/api/memories?confirm=CANCELLA', { method: 'DELETE' }),
+  images: () => request<GeneratedImage[]>('/api/images'),
+  createImage: (scene: string, orientation: 'portrait' | 'square' | 'landscape') =>
+    request<GeneratedImage>('/api/images', { method: 'POST', body: JSON.stringify({ scene, orientation }) }),
   extractMemories: () =>
     request<{ added: number; updated: number; archived: number; errors: string[] }>('/api/memories/extract', { method: 'POST' }),
 }

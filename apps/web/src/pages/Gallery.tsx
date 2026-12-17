@@ -1,20 +1,90 @@
+import { useEffect, useState } from 'react'
+import { api, type GeneratedImage } from '../api'
+
+const IDEAS = [
+  'selfie sulla sua terrazza a Lisbona al tramonto, maglione largo',
+  'colazione in cucina, capelli raccolti male, tazza di caffè',
+  'sul tram giallo, giacca di jeans, sorride alla fotocamera',
+  'cena in trattoria, abito nero semplice, luce di candela',
+]
+
+type Orientation = 'portrait' | 'square' | 'landscape'
+
 export default function Gallery() {
+  const [images, setImages] = useState<GeneratedImage[]>([])
+  const [scene, setScene] = useState('')
+  const [orientation, setOrientation] = useState<Orientation>('portrait')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [hasFace, setHasFace] = useState(true)
+
+  useEffect(() => {
+    api.images().then(setImages).catch(() => setImages([]))
+  }, [])
+
+  async function create() {
+    setBusy(true)
+    setError('')
+    try {
+      const img = await api.createImage(scene.trim(), orientation)
+      setImages((list) => [img, ...list])
+      setScene('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Errore')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <section className="content">
       <div className="welcome">
         <h1>Galleria personale</h1>
-        <p>Le fotografie arriveranno nella Fase 6, dopo la scelta del provider immagini e del volto di riferimento.</p>
+        <p>Descrivi una scena: il volto di Nora resta sempre lo stesso, cambiano posto, luce e vestiti.</p>
       </div>
-      <div className="cards">
-        <div className="card">
-          <h3>Ritratto principale</h3>
-          <p>Volto di riferimento da approvare e mantenere coerente.</p>
+
+      <div className="card wide">
+        {hasFace && (
+          <div className="face-ref">
+            <img src="/api/images/reference" alt="Volto di riferimento di Nora" onError={() => setHasFace(false)} />
+            <p>Volto di riferimento: ogni foto parte da qui.</p>
+          </div>
+        )}
+        <label className="field">
+          <span>Scena</span>
+          <textarea rows={2} value={scene} maxLength={600} onChange={(e) => setScene(e.target.value)}
+            placeholder="Dove si trova, cosa fa, cosa indossa…" />
+        </label>
+        <div className="scene-chips">
+          {IDEAS.map((i) => (
+            <button key={i} type="button" onClick={() => setScene(i)}>{i}</button>
+          ))}
         </div>
-        <div className="card">
-          <h3>Selfie e momenti</h3>
-          <p>Ambientazioni, outfit ed espressioni, con lo stesso volto.</p>
-        </div>
+        <label className="field">
+          <span>Formato</span>
+          <select value={orientation} onChange={(e) => setOrientation(e.target.value as Orientation)}>
+            <option value="portrait">Verticale</option>
+            <option value="square">Quadrato</option>
+            <option value="landscape">Orizzontale</option>
+          </select>
+        </label>
+        {error && <div className="error">{error}</div>}
+        <button className="action primary" onClick={create} disabled={busy || scene.trim().length < 3}>
+          {busy ? 'Sto scattando… (fino a un minuto)' : 'Crea la foto'}
+        </button>
       </div>
+
+      {images.length === 0 ? (
+        <p className="muted">Nessuna foto ancora.</p>
+      ) : (
+        <div className="gallery">
+          {images.map((img) => (
+            <a key={img.name} href={img.url} target="_blank" rel="noreferrer">
+              <img src={img.url} alt={`Foto del ${new Date(img.created_at).toLocaleString('it-IT')}`} loading="lazy" />
+            </a>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
