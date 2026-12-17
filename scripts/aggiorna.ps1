@@ -65,14 +65,6 @@ function LeggiPorta([string]$Nome, [int]$Predefinita) {
     return $Predefinita
 }
 
-function LeggiTesto([string]$Nome) {
-    $envFile = Join-Path $Radice '.env'
-    if (-not (Test-Path $envFile)) { return '' }
-    $riga = Get-Content $envFile | Where-Object { $_ -match "^\s*$Nome\s*=" } | Select-Object -Last 1
-    if ($riga) { return ($riga -split '=', 2)[1].Trim() }
-    return ''
-}
-
 function Aspetta([string]$Url, [int]$Secondi) {
     $limite = (Get-Date).AddSeconds($Secondi)
     while ((Get-Date) -lt $limite) {
@@ -161,12 +153,22 @@ if (-not (Aspetta "http://localhost:$portaWeb/" 300)) {
     Fine 1
 }
 
-# Accesso dal telefono: se il tunnel non risponde avvisa, ma l'app sul PC funziona lo stesso.
-$indirizzo = LeggiTesto 'VGS_PUBLIC_URL'
-if ($indirizzo) {
-    Scrivi "Controllo l'indirizzo per il telefono ($indirizzo)..."
-    if (Aspetta $indirizzo 60) {
-        Scrivi 'Nora è raggiungibile anche dal telefono.' 'Green'
+# Accesso dal telefono: se il collegamento non va avvisa, ma l'app sul PC funziona lo stesso.
+# Si chiede al container: in versione privata l'indirizzo non si apre da Windows, se non ha Tailscale.
+if ((docker compose config --services 2>$null) -contains 'tunnel') {
+    Scrivi 'Controllo il collegamento per il telefono...'
+    $limite = (Get-Date).AddSeconds(60)
+    $nome = ''
+    do {
+        try {
+            $stato = (docker compose exec -T tunnel tailscale status --json 2>$null) -join "`n" | ConvertFrom-Json
+            if ($stato.BackendState -eq 'Running') { $nome = $stato.Self.DNSName.TrimEnd('.') }
+        } catch { }
+        if (-not $nome) { Start-Sleep -Seconds 3 }
+    } while (-not $nome -and (Get-Date) -lt $limite)
+    docker compose exec -T tunnel wget -q -T 5 -O /dev/null http://web-public:8080/ *> $null
+    if ($nome -and $LASTEXITCODE -eq 0) {
+        Scrivi "Pronta anche per il telefono: https://$nome" 'Green'
     } else {
         Scrivi 'Il telefono per ora non la raggiunge. Controlla: docker compose logs tunnel' 'Yellow'
     }
