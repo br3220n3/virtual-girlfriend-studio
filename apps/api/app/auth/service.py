@@ -62,7 +62,10 @@ async def current_user(request: Request, db: AsyncSession = Depends(get_db)) -> 
 
 
 class LoginLimiter:
-    """Limite semplice in memoria sui login falliti per IP. Basta per un solo server."""
+    """Limite in memoria sui login falliti: per IP e in totale (contro chi prova da molti IP insieme).
+    Basta per un solo server. Chi ha già una sessione aperta non ne risente."""
+
+    _ALL = "*"
 
     def __init__(self) -> None:
         self._failures: dict[str, deque[datetime]] = defaultdict(deque)
@@ -71,14 +74,24 @@ class LoginLimiter:
         return timedelta(minutes=get_settings().login_window_minutes)
 
     def blocked(self, ip: str) -> bool:
-        q = self._failures[ip]
+        s = get_settings()
+        return self._count(ip) >= s.login_max_failures or self._count(self._ALL) >= s.login_max_failures_total
+
+    def _count(self, key: str) -> int:
+        q = self._failures.get(key)
+        if q is None:
+            return 0
         cutoff = datetime.now(timezone.utc) - self._window()
         while q and q[0] < cutoff:
             q.popleft()
-        return len(q) >= get_settings().login_max_failures
+        if not q:
+            del self._failures[key]
+        return len(q)
 
     def fail(self, ip: str) -> None:
-        self._failures[ip].append(datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        self._failures[ip].append(now)
+        self._failures[self._ALL].append(now)
 
     def reset(self, ip: str) -> None:
         self._failures.pop(ip, None)

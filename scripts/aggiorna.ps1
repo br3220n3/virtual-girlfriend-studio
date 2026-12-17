@@ -65,6 +65,14 @@ function LeggiPorta([string]$Nome, [int]$Predefinita) {
     return $Predefinita
 }
 
+function LeggiTesto([string]$Nome) {
+    $envFile = Join-Path $Radice '.env'
+    if (-not (Test-Path $envFile)) { return '' }
+    $riga = Get-Content $envFile | Where-Object { $_ -match "^\s*$Nome\s*=" } | Select-Object -Last 1
+    if ($riga) { return ($riga -split '=', 2)[1].Trim() }
+    return ''
+}
+
 function Aspetta([string]$Url, [int]$Secondi) {
     $limite = (Get-Date).AddSeconds($Secondi)
     while ((Get-Date) -lt $limite) {
@@ -151,6 +159,17 @@ Scrivi "Aspetto la pagina web (porta $portaWeb)..."
 if (-not (Aspetta "http://localhost:$portaWeb/" 300)) {
     Scrivi 'La pagina web non risponde dopo 5 minuti. Controlla: docker compose logs web' 'Red'
     Fine 1
+}
+
+# Accesso dal telefono: se il tunnel non risponde avvisa, ma l'app sul PC funziona lo stesso.
+$indirizzo = LeggiTesto 'VGS_PUBLIC_URL'
+if ($indirizzo) {
+    Scrivi "Controllo l'indirizzo per il telefono ($indirizzo)..."
+    if (Aspetta $indirizzo 60) {
+        Scrivi 'Nora è raggiungibile anche dal telefono.' 'Green'
+    } else {
+        Scrivi 'Il telefono per ora non la raggiunge. Controlla: docker compose logs tunnel' 'Yellow'
+    }
 }
 
 $versione = (git log -1 --format='%h %s').Trim()

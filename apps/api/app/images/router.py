@@ -72,4 +72,5 @@ async def get_image(name: str, _: User = Depends(current_user)):
     p = images_dir() / name
     if not _NAME.match(name) or not p.is_file():
         raise HTTPException(404, "Immagine non trovata")
-    return FileResponse(p)
+    # Il nome cambia a ogni foto: il telefono può tenerla, le cache intermedie no
+    return FileResponse(p, headers={"Cache-Control": "private, max-age=604800"})

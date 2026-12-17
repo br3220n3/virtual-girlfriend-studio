@@ -130,3 +130,36 @@ async def test_provider_error_reaches_chat(logged, monkeypatch):
     r = await logged.post(f"/api/conversations/{conv['id']}/messages", json={"content": "ci sei?"})
     events = parse_sse(r.text)
     assert events[-1] == ("error", {"message": "Limite di richieste raggiunto"})
+
+
+async def test_cookie_secure_only_behind_https(client, user):
+    creds = {"username": "andrea", "password": PASSWORD}
+    plain = await client.post("/api/auth/login", json=creds)
+    assert "secure" not in plain.headers["set-cookie"].lower()
+    https = await client.post("/api/auth/login", json=creds, headers={"X-Forwarded-Proto": "https"})
+    cookie = https.headers["set-cookie"].lower()
+    assert "secure" in cookie and "httponly" in cookie and "samesite=strict" in cookie
+
+
+async def test_login_rate_limit_ipv6_and_total(client, user):
+    from app.core.config import get_settings
+
+    async def attempt(ip, password="sbagliata"):
+        r = await client.post(
+            "/api/auth/login", json={"username": "andrea", "password": password}, headers={"X-Forwarded-For": ip}
+        )
+        return r.status_code
+
+    # Indirizzi diversi della stessa linea IPv6 contano insieme
+    for i in range(5):
+        assert await attempt(f"2001:db8:1:2::{i + 1}") == 401
+    assert await attempt("2001:db8:1:2::99", PASSWORD) == 429
+    # Tanti IP diversi: scatta il limite totale
+    s = get_settings()
+    old, s.login_max_failures_total = s.login_max_failures_total, 8
+    try:
+        for i in range(3):
+            assert await attempt(f"198.51.100.{i + 1}") == 401
+        assert await attempt("203.0.113.1", PASSWORD) == 429
+    finally:
+        s.login_max_failures_total = old

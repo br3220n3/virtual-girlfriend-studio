@@ -6,6 +6,7 @@ name: vgs
 services:
   db:
     image: pgvector/pgvector:pg17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: vgs
       POSTGRES_PASSWORD: vgs
@@ -22,6 +23,7 @@ services:
 
   api:
     build: ./apps/api
+    restart: unless-stopped
     env_file:
       - path: ./.env
         required: false
@@ -43,6 +45,7 @@ services:
 
   web:
     image: node:22-slim
+    restart: unless-stopped
     working_dir: /web
     command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
     environment:
@@ -54,12 +57,42 @@ services:
       - ./apps/web:/web
       - web_node_modules:/web/node_modules
     ports:
-      - "${VGS_WEB_PORT:-5173}:5173"
+      # Solo da questo PC: dal telefono si passa dal tunnel (web-public), non dalla versione di sviluppo
+      - "127.0.0.1:${VGS_WEB_PORT:-5173}:5173"
     depends_on:
       - api
+
+  # --- Accesso dal telefono (COMPOSE_PROFILES=tunnel nel .env) ---
+  # Versione compilata dell'app, con PWA attiva. Nessuna porta sul PC: la raggiunge solo il tunnel.
+  web-public:
+    profiles: [tunnel]
+    build: ./apps/web
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  # Indirizzo HTTPS fisso https://<nome>.<rete>.ts.net, con un collegamento solo in uscita verso Tailscale.
+  # privato = si apre solo dai tuoi dispositivi con Tailscale; pubblico = da qualunque browser (Funnel).
+  tunnel:
+    profiles: [tunnel]
+    image: tailscale/tailscale:v1.104.7
+    hostname: ${VGS_TUNNEL_NAME:-studio}
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: ${VGS_TUNNEL_NAME:-studio}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/${VGS_TUNNEL_MODE:-privato}.json
+    volumes:
+      - ./apps/tailscale:/config:ro
+      - tailscale:/var/lib/tailscale
+    depends_on:
+      - web-public
 
 volumes:
   pgdata:
   models:
   images:
   web_node_modules:
+  # Identità del PC nella rete Tailscale: chi la copia si spaccia per questo PC
+  tailscale:

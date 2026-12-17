@@ -39,8 +39,6 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
-    // Permette il tunnel HTTPS temporaneo per provare l'installazione su Android.
-    allowedHosts: ['.trycloudflare.com'],
     proxy: { '/api': { target: apiTarget, changeOrigin: false } },
     // Su Windows, con i file montati in Docker, gli eventi di modifica non arrivano: serve il polling.
     watch: process.env.VGS_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,

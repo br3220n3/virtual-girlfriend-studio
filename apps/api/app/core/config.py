@@ -19,6 +19,8 @@ class Settings(BaseSettings):
 
     # Login: tentativi falliti consentiti per IP nella finestra indicata
     login_max_failures: int = 5
+    # ...e in totale, da qualunque IP
+    login_max_failures_total: int = 50
     login_window_minutes: int = 15
 
     # Provider AI: file di configurazione e id del modello di chat attivo

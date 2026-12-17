@@ -27,7 +27,9 @@ modello scelto dal `.env`, errori del provider spiegati in chat, controllo consu
 sottofondo ogni 6 messaggi, ritrovati per significato (pgvector + embedding locali gratuiti) e mostrati nella
 pagina **Ricordi**, dove si cercano, modificano, archiviano, cancellano ed esportano. La memoria si può spegnere.
 
-Non ancora: immagini (Fase 6), notifiche (Fase 8), deploy su server (Fase 7).
+**Telefono**: Nora si apre anche da Android con le stesse chat, tramite Tailscale ([come si fa](#nora-sul-telefono)).
+
+Non ancora: notifiche (Fase 8), deploy su server (Fase 7).
 
 ## Struttura
 
@@ -118,19 +120,32 @@ Apri il file `.env` e cambia `VGS_WEB_PORT`, `VGS_API_PORT` o `VGS_DB_PORT`, poi
 Per vedere chi occupa una porta: `Get-NetTCPConnection -LocalPort 8000 | Select-Object OwningProcess` e poi
 `Get-Process -Id <numero>`. Se cambi `VGS_WEB_PORT`, l'indirizzo dell'app diventa `http://localhost:<porta>`.
 
-### Provare la PWA su Android
+## Nora sul telefono
 
-Android installa una PWA solo da HTTPS. Per provarla senza server, un tunnel temporaneo e gratuito di Cloudflare
-(nessun account necessario):
+Il telefono apre la stessa Nora che gira sul PC, con le stesse chat, tramite [Tailscale](https://tailscale.com)
+(piano gratuito): un indirizzo HTTPS fisso, nessuna porta aperta sul router. Il PC deve essere acceso, non in
+sospensione, e connesso a Internet. Scelte e sicurezza: [docs/decisions/0006-telefono.md](docs/decisions/0006-telefono.md).
 
-```powershell
-winget install --id Cloudflare.cloudflared -e
-cloudflared tunnel --url http://localhost:5173
-```
+1. Crea un account gratuito su <https://login.tailscale.com>. Nella pagina **DNS** attiva **MagicDNS** e **HTTPS Certificates**.
+2. Nel file `.env` aggiungi `COMPOSE_PROFILES=tunnel`, poi fai doppio clic su **Aggiorna Nora**.
+3. Collega il PC al tuo account: apri il link `https://login.tailscale.com/a/...` che compare con
+   ```powershell
+   docker compose logs tunnel
+   ```
+   Poi, nella pagina **Machines**, menu ⋯ di `studio` → **Disable key expiry**, altrimenti il collegamento scade.
+4. L'indirizzo completo si legge con:
+   ```powershell
+   docker compose exec tunnel tailscale serve status
+   ```
+   Mettilo nel `.env` come `VGS_PUBLIC_URL=https://...`: **Aggiorna Nora** controllerà che risponda.
+5. Sul telefono installa **Tailscale** dal Play Store ed entra con lo stesso account. Apri l'indirizzo con Chrome,
+   fai il login, poi menu ⋮ → **Installa app**.
 
-Il comando stampa un indirizzo `https://<parole-a-caso>.trycloudflare.com`. Aprilo con Chrome sul telefono,
-entra, poi menu ⋮ → **Installa app** (o "Aggiungi a schermata Home"). Chiudi il tunnel con `Ctrl+C` quando hai finito:
-finché è aperto, chiunque abbia l'indirizzo vede la pagina di login.
+**Privato o pubblico.** Di norma (`VGS_TUNNEL_MODE=privato`) l'indirizzo si apre solo dai tuoi dispositivi con Tailscale
+acceso. Con `VGS_TUNNEL_MODE=pubblico` (Tailscale Funnel) si apre da qualunque browser senza app, ma la pagina di login
+è raggiungibile da tutta Internet.
+
+**Spegnerlo.** Togli `COMPOSE_PROFILES=tunnel` dal `.env`, poi `docker compose rm -sf tunnel web-public`.
 
 ## Modificare il personaggio
 
