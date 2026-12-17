@@ -19,7 +19,7 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
     <section className="content">
       <div className="welcome">
         <h1>Impostazioni</h1>
-        <p>Il modello si sceglie nel file .env (VGS_CHAT_MODEL). Memoria e messaggi spontanei arriveranno nelle prossime fasi.</p>
+        <p>Il modello si sceglie nel file .env (VGS_CHAT_MODEL). La memoria si gestisce nella pagina Ricordi; i messaggi spontanei arriveranno nella Fase 8.</p>
       </div>
       <div className="field">
         <span>Modello AI attivo</span>
@@ -46,12 +46,6 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
           <option>Disattivati (Fase 8)</option>
         </select>
       </div>
-      <div className="field">
-        <span>Memoria</span>
-        <select disabled>
-          <option>Non ancora attiva (Fase 5)</option>
-        </select>
-      </div>
       <div className="actions">
         <button className="action" onClick={onLogout}>
           Esci
@@ -60,7 +54,7 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
       <div className="disclaimer">
         {isMock
           ? 'Le conversazioni sono salvate sul tuo database. Con il provider di prova nessun dato esce dal tuo PC.'
-          : 'Le conversazioni sono salvate sul tuo database. I messaggi recenti e la scheda del personaggio vengono inviati al provider del modello attivo per generare la risposta.'}
+          : 'Le conversazioni sono salvate sul tuo database. I messaggi recenti, i ricordi pertinenti e la scheda del personaggio vengono inviati al provider del modello attivo per generare la risposta.'}
       </div>
     </section>
   )

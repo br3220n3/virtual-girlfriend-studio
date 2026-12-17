@@ -1,1 +1,1 @@
-"""Modulo previsto nelle fasi successive. Vuoto nel milestone 1."""
+"""Memory Engine: ricordi persistenti su ciò che l'utente racconta, ritrovati per significato."""

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
@@ -14,6 +14,8 @@ class User(TimestampMixin, Base):
     username: Mapped[str] = mapped_column(String(64), unique=True)
     display_name: Mapped[str] = mapped_column(String(100))
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Interruttore della memoria: spenta, niente estrazione né recupero dei ricordi
+    memory_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
 class UserSession(TimestampMixin, Base):

@@ -23,7 +23,11 @@ YAML modificabile, prompt di sistema costruito dalla scheda, pagina Identità co
 **Fase 4 — modello AI vero**: adapter unico per le API compatibili OpenAI (Groq, OpenRouter, Mistral, Ollama),
 modello scelto dal `.env`, errori del provider spiegati in chat, controllo consumi con limiti giornalieri e mensili.
 
-Non ancora: memoria (Fase 5), immagini (Fase 6), notifiche (Fase 8), deploy su server (Fase 7).
+**Fase 5 — memoria**: Nora ricorda ciò che le racconti anche dopo settimane. I ricordi vengono estratti in
+sottofondo ogni 6 messaggi, ritrovati per significato (pgvector + embedding locali gratuiti) e mostrati nella
+pagina **Ricordi**, dove si cercano, modificano, archiviano, cancellano ed esportano. La memoria si può spegnere.
+
+Non ancora: immagini (Fase 6), notifiche (Fase 8), deploy su server (Fase 7).
 
 ## Struttura
 
@@ -172,6 +176,23 @@ Il costo è stimato con i prezzi di `providers.yaml`: per i modelli gratuiti res
 **Privacy**: con un modello esterno, la scheda del personaggio e gli ultimi messaggi vengono inviati al provider.
 Con i modelli gratuiti alcuni provider possono conservare o usare i dati: leggi i loro termini.
 
+## Memoria
+
+Dettagli e scelte in [docs/decisions/0005-memoria.md](docs/decisions/0005-memoria.md).
+
+- **Embedding locali**: al primo avvio l'API scarica il modello multilingue (~220 MB, una volta sola, nel volume
+  Docker `models`). Finché non è pronto la chat funziona lo stesso, con i soli ricordi importanti.
+  Nei log: `docker compose logs api` mostra "Memoria pronta" quando è caricato.
+- **Quando si aggiornano i ricordi**: ogni `VGS_MEMORY_EXTRACT_EVERY` messaggi tuoi (default 6), quando apri una
+  nuova conversazione, oppure subito con il pulsante **Aggiorna adesso** nella pagina Ricordi.
+  Ogni aggiornamento è una chiamata in più al modello della chat (o a quello di `VGS_MEMORY_MODEL`).
+- **Cosa entra nel prompt**: i ricordi importanti (importanza 4-5) sempre, più i 6 più pertinenti al messaggio.
+- **Archiviati**: restano visibili ma Nora non li usa più. I ricordi "temporanei" scadono da soli.
+- **Memoria spenta**: niente estrazione né ricordi nel prompt. Riaccendendola, i messaggi scritti nel frattempo
+  non vengono letti.
+- **Privacy**: la ricerca avviene tutta sul tuo PC. Al provider del modello arrivano i messaggi da elaborare e i
+  ricordi pertinenti, come già succede per la chat.
+
 ## Comandi utili
 
 ```powershell
@@ -188,6 +209,8 @@ docker compose exec db psql -U vgs
 ## Costi
 
 Milestone 1: zero. Nessun servizio a pagamento, nessuna chiave API.
+Fase 5 (memoria): zero. Embedding calcolati in locale; l'estrazione usa il modello della chat (una chiamata
+ogni 6 messaggi, conteggiata nei limiti di spesa).
 Fase 4: zero con Groq (piano gratuito), OpenRouter free o Ollama locale; i limiti del `.env` proteggono dai costi
 se passi a un modello a pagamento.
 La stima completa (server, LLM, immagini) è nel documento di progetto.

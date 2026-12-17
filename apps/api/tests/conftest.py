@@ -12,6 +12,8 @@ TEST_DB = "vgs_test"
 _base = ADMIN_URL.rsplit("/", 1)[0]
 os.environ["VGS_DATABASE_URL"] = _base.replace("postgresql://", "postgresql+psycopg://") + f"/{TEST_DB}"
 os.environ["VGS_COOKIE_SECURE"] = "false"
+# Nei test niente download: embedding calcolati dalle parole
+os.environ["VGS_EMBEDDING_MODEL"] = "hash"
 
 API_DIR = Path(__file__).resolve().parents[1]
 

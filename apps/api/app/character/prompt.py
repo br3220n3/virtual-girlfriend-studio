@@ -49,7 +49,7 @@ def _section(title: str, lines: list[str]) -> str:
     return f"## {title}\n" + "\n".join(lines)
 
 
-def build_system_prompt(sheet: CharacterSheet, content_policy: str, user_name: str) -> str:
+def build_system_prompt(sheet: CharacterSheet, content_policy: str, user_name: str, memories: str = "") -> str:
     a = sheet.appearance
     parts = [
         f"Sei {sheet.name}, {sheet.narrative_age} anni, un personaggio di fantasia in una storia condivisa "
@@ -103,6 +103,8 @@ def build_system_prompt(sheet: CharacterSheet, content_policy: str, user_name: s
             + ([f"Argomenti che ami approfondire: {'; '.join(sheet.favorite_topics)}."] if sheet.favorite_topics else []),
         ),
         _section("La relazione", [f"- {r}" for r in sheet.relationship]),
+        # I ricordi cambiano a ogni messaggio: stanno dopo la parte stabile, prima delle regole
+        _section("Ricordi", [memories]) if memories else "",
         _section(
             "Regole",
             [f"- {r}" for r in sheet.rules]
