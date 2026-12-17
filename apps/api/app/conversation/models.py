@@ -31,6 +31,8 @@ class Message(TimestampMixin, Base):
     # Foto allegata da Nora (nome del file in VGS_IMAGES_DIR) e scena con cui è stata creata
     image_name: Mapped[str | None] = mapped_column(String(64))
     image_scene: Mapped[str | None] = mapped_column(Text)
+    # Messaggio spontaneo programmato (buongiorno, sera, ...): il tipo. Nullo per le risposte normali.
+    spontaneous_kind: Mapped[str | None] = mapped_column(String(24))
     # Solo per le risposte: chi le ha generate e quanto sono costate
     model_id: Mapped[str | None] = mapped_column(String(100))
     input_tokens: Mapped[int | None] = mapped_column(Integer)

@@ -12,6 +12,8 @@ export default function Chat({ user, character }: { user: User; character: Chara
   const name = character.sheet.name
 
   const opened = useRef(false)
+  // Durante l'invio la chat non si ricarica da sola
+  const busy = useRef(false)
 
   // Apre l'ultima conversazione, o ne crea una nuova (una sola volta, anche in StrictMode).
   useEffect(() => {
@@ -29,6 +31,33 @@ export default function Chat({ user, character }: { user: User; character: Chara
     })()
   }, [])
 
+  // Messaggi spontanei arrivati mentre l'app era in background o da una notifica: si ricarica la chat
+  useEffect(() => {
+    if (!conversation) return
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible' || busy.current) return
+      try {
+        const list = await api.conversations()
+        const conv = list[0] ?? conversation
+        const fresh = await api.messages(conv.id)
+        if (busy.current) return
+        if (conv.id !== conversation.id) setConversation(conv)
+        setMessages((prev) => (fresh.length !== prev.length || conv.id !== conversation.id ? fresh : prev))
+      } catch {
+        /* rete assente: riprova alla prossima occasione */
+      }
+    }
+    const onSw = (e: MessageEvent) => {
+      if (e.data?.type === 'vgs-new-message') void refresh()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    navigator.serviceWorker?.addEventListener('message', onSw)
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      navigator.serviceWorker?.removeEventListener('message', onSw)
+    }
+  }, [conversation])
+
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, streaming, shooting])
@@ -39,6 +68,7 @@ export default function Chat({ user, character }: { user: User; character: Chara
     if (!text || !conversation || streaming !== null) return
     setDraft('')
     setError('')
+    busy.current = true
     setStreaming('')
     setShooting(false)
     await sendMessage(conversation.id, text, {
@@ -53,10 +83,14 @@ export default function Chat({ user, character }: { user: User; character: Chara
         setError(msg)
         setStreaming(null)
       },
-    }).catch(() => {
-      setError('Connessione interrotta.')
-      setStreaming(null)
     })
+      .catch(() => {
+        setError('Connessione interrotta.')
+        setStreaming(null)
+      })
+      .finally(() => {
+        busy.current = false
+      })
   }
 
   async function newChat() {
@@ -77,7 +111,10 @@ export default function Chat({ user, character }: { user: User; character: Chara
         <div className="chat">
           {messages.map((m) => (
             <div key={m.id} className={m.role === 'user' ? 'msg me' : 'msg'}>
-              <div className="meta">{m.role === 'user' ? user.display_name : name}</div>
+              <div className="meta">
+                {m.role === 'user' ? user.display_name : name}
+                {m.spontaneous_kind && <span className="spont-tag" title="Messaggio programmato dalle tue impostazioni, generato dall'AI"> · messaggio programmato</span>}
+              </div>
               {m.content}
               {m.image_url && (
                 <a className="photo" href={m.image_url} target="_blank" rel="noreferrer">

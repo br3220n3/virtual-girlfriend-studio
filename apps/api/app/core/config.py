@@ -60,6 +60,15 @@ class Settings(BaseSettings):
     # Massimo di immagini al giorno (0 = nessun limite): protegge la quota gratuita
     daily_image_limit: int = 20
 
+    # Messaggi spontanei (Fase 8)
+    # Ogni quanti secondi lo scheduler controlla se è ora di mandare un messaggio (0 = scheduler spento)
+    spontaneous_check_seconds: int = 60
+    # Chiavi VAPID per le notifiche: vuote = generate dal server la prima volta e salvate nel database
+    vapid_private_key: str = ""
+    vapid_public_key: str = ""
+    # Contatto richiesto dallo standard VAPID (non viene mostrato a nessuno)
+    vapid_subject: str = "mailto:nora@vgs.invalid"
+
 
 @lru_cache
 def get_settings() -> Settings:

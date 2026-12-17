@@ -14,6 +14,8 @@ os.environ["VGS_DATABASE_URL"] = _base.replace("postgresql://", "postgresql+psyc
 os.environ["VGS_COOKIE_SECURE"] = "false"
 # Nei test niente download: embedding calcolati dalle parole
 os.environ["VGS_EMBEDDING_MODEL"] = "hash"
+# Lo scheduler dei messaggi spontanei nei test si chiama a mano
+os.environ["VGS_SPONTANEOUS_CHECK_SECONDS"] = "0"
 
 API_DIR = Path(__file__).resolve().parents[1]
 

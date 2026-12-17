@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api, type Character, type Usage } from '../api'
 import Appearance from './Appearance'
+import Spontaneous from './Spontaneous'
 
 function limit(value: number, max: number, unit = '') {
   return max ? `${value}${unit} di ${max}${unit}` : `${value}${unit} (nessun limite)`
 }
 
-type Tab = 'generale' | 'aspetto'
+type Tab = 'generale' | 'messaggi' | 'aspetto'
 
 type Props = { character: Character; onCharacterChange: (c: Character) => void; onLogout: () => void }
 
@@ -15,13 +16,15 @@ export default function Settings({ character, onCharacterChange, onLogout }: Pro
   return (
     <section className="content">
       <div className="tabs" role="tablist">
-        {(['generale', 'aspetto'] as Tab[]).map((t) => (
+        {(['generale', 'messaggi', 'aspetto'] as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>
-            {{ generale: 'Generale', aspetto: 'Aspetto' }[t]}
+            {{ generale: 'Generale', messaggi: 'Messaggi spontanei', aspetto: 'Aspetto' }[t]}
           </button>
         ))}
       </div>
-      {tab === 'generale' ? <General onLogout={onLogout} /> : <Appearance character={character} onChange={onCharacterChange} />}
+      {tab === 'generale' && <General onLogout={onLogout} />}
+      {tab === 'messaggi' && <Spontaneous name={character.sheet.name} />}
+      {tab === 'aspetto' && <Appearance character={character} onChange={onCharacterChange} />}
     </section>
   )
 }
@@ -40,7 +43,7 @@ function General({ onLogout }: { onLogout: () => void }) {
     <>
       <div className="welcome">
         <h1>Impostazioni</h1>
-        <p>Il modello si sceglie nel file .env (VGS_CHAT_MODEL). La memoria si gestisce nella pagina Ricordi; i messaggi spontanei arriveranno nella Fase 8.</p>
+        <p>Il modello si sceglie nel file .env (VGS_CHAT_MODEL). La memoria si gestisce nella pagina Ricordi, i messaggi spontanei nella scheda qui sopra.</p>
       </div>
       <div className="field">
         <span>Modello AI attivo</span>
@@ -61,12 +64,6 @@ function General({ onLogout }: { onLogout: () => void }) {
           </div>
         </>
       )}
-      <div className="field">
-        <span>Messaggi spontanei</span>
-        <select disabled>
-          <option>Disattivati (Fase 8)</option>
-        </select>
-      </div>
       <div className="actions">
         <button className="action" onClick={onLogout}>
           Esci

@@ -53,7 +53,33 @@ export type Usage = {
   monthly_budget_usd: number
   model: { id: string; name: string; content_policy: string; free: boolean; provider: string; mock: boolean }
 }
-export type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; model_id?: string | null; image_url?: string | null }
+export type Message = {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  created_at: string
+  model_id?: string | null
+  image_url?: string | null
+  spontaneous_kind?: string | null
+}
+export type SpontaneousKind = 'buongiorno' | 'giorno' | 'sera' | 'ricordo'
+export type SpontaneousSettings = {
+  enabled: boolean
+  per_day: number
+  days: number[]
+  window_start: string
+  window_end: string
+  quiet_start: string | null
+  quiet_end: string | null
+  kinds: SpontaneousKind[]
+  silent: boolean
+}
+export type SpontaneousState = SpontaneousSettings & {
+  next_at: string | null
+  kinds_catalog: Record<SpontaneousKind, string>
+  devices: number
+  vapid_public_key: string
+}
 
 export type MemoryCategory = 'fact' | 'preference' | 'episode' | 'topic' | 'temporary'
 export type Memory = {
@@ -137,6 +163,16 @@ export const api = {
   images: () => request<GeneratedImage[]>('/api/images'),
   createImage: (scene: string, orientation: 'portrait' | 'square' | 'landscape', shot: Shot) =>
     request<GeneratedImage>('/api/images', { method: 'POST', body: JSON.stringify({ scene, orientation, shot }) }),
+  spontaneous: () => request<SpontaneousState>('/api/notifications/settings'),
+  setSpontaneous: (s: SpontaneousSettings) =>
+    request<SpontaneousState>('/api/notifications/settings', { method: 'PUT', body: JSON.stringify(s) }),
+  subscribePush: (sub: PushSubscriptionJSON) =>
+    request<void>('/api/notifications/subscriptions', { method: 'POST', body: JSON.stringify(sub) }),
+  unsubscribePush: (endpoint: string) =>
+    request<void>('/api/notifications/subscriptions/remove', { method: 'POST', body: JSON.stringify({ endpoint }) }),
+  testPush: () => request<{ delivered: number }>('/api/notifications/test', { method: 'POST' }),
+  spontaneousNow: () =>
+    request<{ message_id: string; content: string; delivered: number }>('/api/notifications/now', { method: 'POST', body: '{}' }),
   extractMemories: () =>
     request<{ added: number; updated: number; archived: number; errors: string[] }>('/api/memories/extract', { method: 'POST' }),
 }

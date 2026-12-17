@@ -5,7 +5,7 @@ import random
 import re
 from collections.abc import AsyncIterator
 
-from app.providers.base import MEMORY_EXTRACTION_MARKER, ChatMessage, ChatUsage, ModelInfo
+from app.providers.base import MEMORY_EXTRACTION_MARKER, SPONTANEOUS_MARKER, ChatMessage, ChatUsage, ModelInfo
 
 _OPENERS = [
     "Mmh, mi piace come la racconti.",
@@ -46,6 +46,13 @@ class MockProvider:
     async def stream(self, messages: list[ChatMessage], usage: ChatUsage) -> AsyncIterator[str]:
         if messages and MEMORY_EXTRACTION_MARKER in messages[0].content:
             reply = _mock_extraction(messages)
+            usage.input_tokens = sum(_estimate_tokens(m.content) for m in messages)
+            usage.output_tokens = _estimate_tokens(reply)
+            yield reply
+            return
+        if messages and SPONTANEOUS_MARKER in messages[-1].content:
+            kind = re.search(r"Tipo di messaggio: ([^:]+)", messages[-1].content)
+            reply = f"Ehi, ti penso. ({kind.group(1).strip() if kind else 'messaggio'} di prova, {random.randint(1, 99999)})"
             usage.input_tokens = sum(_estimate_tokens(m.content) for m in messages)
             usage.output_tokens = _estimate_tokens(reply)
             yield reply
