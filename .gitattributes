@@ -1,0 +1,4 @@
+# Fine riga LF ovunque: i file girano dentro container Linux anche quando li modifichi su Windows.
+* text=auto eol=lf
+*.png binary
+*.ps1 text eol=crlf

@@ -1,0 +1,36 @@
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.models import User
+from app.auth.service import current_user
+from app.character.schema import CharacterSheet
+from app.character.service import get_or_create_character, save_new_version
+from app.core.db import get_db
+
+router = APIRouter(prefix="/api/character", tags=["character"])
+
+
+class CharacterOut(BaseModel):
+    version: int
+    sheet: CharacterSheet
+
+
+class NameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+
+@router.get("", response_model=CharacterOut)
+async def get_character(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    char, sheet = await get_or_create_character(db, user)
+    return CharacterOut(version=char.active_version, sheet=sheet)
+
+
+@router.patch("/name", response_model=CharacterOut)
+async def rename(body: NameIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    char, sheet = await get_or_create_character(db, user)
+    new_name = body.name.strip()
+    if new_name and new_name != sheet.name:
+        sheet.name = new_name
+        await save_new_version(db, char, sheet, f"nome cambiato in {new_name}")
+    return CharacterOut(version=char.active_version, sheet=sheet)

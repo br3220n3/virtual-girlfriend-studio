@@ -1,0 +1,97 @@
+/* Design token e layout ripresi dal prototipo HTML. */
+:root {
+  --bg: #101116;
+  --panel: #191b24;
+  --panel2: #222530;
+  --text: #f4f1f5;
+  --muted: #a9a7b2;
+  --pink: #d98ba7;
+  --pink2: #9c5877;
+  --line: #30323d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 75% 0%, #382433 0, #171820 35%, #101116 75%) fixed;
+  color: var(--text);
+  font: 15px/1.5 Inter, system-ui, Arial, sans-serif;
+}
+button, input, select, textarea { font: inherit; }
+.splash { display: grid; place-items: center; height: 100%; color: var(--muted); }
+.muted { color: var(--muted); font-size: 13px; }
+.error { color: #ffb4b4; background: #3a1f25; border: 1px solid #6b3340; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+
+.app { max-width: 1180px; margin: auto; padding: 22px; height: 100%; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.brand { font-weight: 750; letter-spacing: .08em; }
+.brand span { color: var(--pink); }
+.pill { border: 1px solid #55404d; border-radius: 30px; padding: 6px 12px; color: #e9bfd0; font-size: 12px; }
+
+.layout { display: grid; grid-template-columns: 270px 1fr; gap: 18px; flex: 1; min-height: 0; }
+.side, .main { background: rgba(25, 27, 36, .94); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.side { padding: 18px; }
+.avatar { height: 245px; border-radius: 15px; background: linear-gradient(145deg, #674451, #302633 55%, #191b24); display: flex; align-items: center; justify-content: center; text-align: center; padding: 18px; position: relative; overflow: hidden; }
+.avatar::before { content: ""; position: absolute; width: 170px; height: 210px; border-radius: 48% 48% 42% 42%; background: radial-gradient(circle at 50% 34%, #f2d5c6 0 23%, transparent 24%), linear-gradient(110deg, #a84f39, #e18b60 48%, #773b36); opacity: .88; transform: translateY(25px); }
+.avatar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(15, 15, 20, .75), transparent 65%); }
+.avatar small { z-index: 1; margin-top: 175px; color: #fff; }
+.name { text-align: center; font-size: 23px; font-weight: 700; margin: 14px 0 2px; }
+.sub { text-align: center; color: var(--muted); font-size: 12px; }
+.nav { display: grid; gap: 8px; margin-top: 22px; }
+.nav button, .action { border: 1px solid var(--line); background: var(--panel2); color: var(--text); padding: 11px 13px; border-radius: 11px; text-align: left; cursor: pointer; }
+.nav button.active, .action.primary { background: linear-gradient(120deg, var(--pink2), #75465e); border-color: #a96b87; }
+.action:disabled { opacity: .5; cursor: default; }
+.note { font-size: 12px; color: var(--muted); margin-top: 20px; }
+
+.main { display: flex; flex-direction: column; min-height: 0; }
+.mainhead { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.mainhead h2 { margin: 0; font-size: 18px; }
+.status { font-size: 12px; color: #b8d7c2; }
+.content { padding: 22px; flex: 1; overflow-y: auto; }
+.welcome { background: linear-gradient(120deg, #302431, #22232d); border: 1px solid #493443; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+.welcome h1 { font-size: 25px; margin: 0 0 6px; }
+.welcome p { margin: 0; color: #c5bdc8; }
+.chat { display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 78%; padding: 12px 15px; border-radius: 15px; background: #282b36; color: #eee; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.me { align-self: flex-end; background: #75465e; }
+.meta { font-size: 10px; color: #c6b8c2; margin-bottom: 4px; }
+.composer { border-top: 1px solid var(--line); padding: 15px; display: flex; gap: 9px; }
+.composer input { flex: 1; min-width: 0; background: #11131a; border: 1px solid var(--line); border-radius: 12px; padding: 13px; color: white; }
+.composer button { background: var(--pink2); color: white; border: 0; border-radius: 12px; padding: 0 18px; font-weight: 650; cursor: pointer; }
+.composer button:disabled { opacity: .5; cursor: default; }
+.composer .ghost { background: var(--panel2); border: 1px solid var(--line); padding: 0 14px; }
+
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.card { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.card h3 { margin: 0 0 6px; font-size: 15px; }
+.card p { margin: 0; color: var(--muted); font-size: 13px; }
+.field { display: grid; gap: 6px; margin: 12px 0; }
+.field > span { font-size: 12px; color: var(--muted); }
+.field input, .field textarea, .field select { background: #11131a; border: 1px solid var(--line); border-radius: 10px; color: white; padding: 11px; }
+.actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 15px; }
+.disclaimer { font-size: 11px; color: #9995a1; margin-top: 16px; }
+
+.login { display: grid; place-items: center; min-height: 100%; padding: 20px; }
+.login-card { width: min(380px, 100%); background: rgba(25, 27, 36, .94); border: 1px solid var(--line); border-radius: 20px; padding: 26px; display: grid; gap: 4px; }
+.login-card .action { text-align: center; margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .app { padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .top { margin-bottom: 10px; }
+  .pill { display: none; }
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 10px; }
+  .side { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 10px; }
+  .avatar { height: 64px; padding: 0; }
+  .avatar::before { width: 46px; height: 58px; transform: translateY(10px); }
+  .avatar small, .note { display: none; }
+  .name { text-align: left; margin: 0; font-size: 19px; }
+  .sub { text-align: left; }
+  .nav { grid-column: 1 / -1; display: flex; overflow-x: auto; margin-top: 2px; }
+  .nav button { white-space: nowrap; padding: 8px 11px; }
+  .mainhead { padding: 12px 15px; }
+  .content { padding: 14px; }
+  .cards { grid-template-columns: 1fr; }
+  .welcome h1 { font-size: 21px; }
+  .msg { max-width: 88%; }
+}
