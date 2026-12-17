@@ -14,8 +14,12 @@ const ORIGINAL: Look = {
   eye_color: 'verde',
   skin_tone: 'chiara',
   freckles: 30,
-  height: 44,
-  build: 35,
+  height: 52,
+  build: 42,
+  tone: 68,
+  bust: 58,
+  hips: 62,
+  waist: 38,
   makeup: 'naturale',
   lip_color: 'rosa',
   outfit: 'abito',
@@ -90,8 +94,10 @@ export default function Appearance({ character, onChange }: { character: Charact
       .look()
       .then((r) => {
         setCatalog(r.catalog)
-        setSaved(r.look)
-        setLook(r.look)
+        // Un backend più vecchio può non avere i cursori nuovi: si completano coi valori predefiniti
+        const full = { ...ORIGINAL, ...r.look }
+        setSaved(full)
+        setLook(full)
       })
       .catch(() => setStatus("Non riesco a leggere l'aspetto di Nora."))
   }, [character.version])
@@ -198,6 +204,16 @@ export default function Appearance({ character, onChange }: { character: Charact
             band={pick(look.build, [[20, 'minuta'], [45, 'snella'], [70, 'morbida'], [100, 'formosa']])}
             onChange={(v) => set('build', v)}
           />
+          <Slider
+            label="Tonicità"
+            color="#5ed6b0"
+            value={look.tone}
+            band={pick(look.tone, [[30, 'morbida'], [60, 'in forma'], [85, 'atletica'], [100, 'muscolosa']])}
+            onChange={(v) => set('tone', v)}
+          />
+          <Slider label="Seno" color="#e88aa8" value={look.bust} band={pick(look.bust, [[30, 'piccolo'], [65, 'medio'], [100, 'abbondante']])} onChange={(v) => set('bust', v)} />
+          <Slider label="Fianchi" color="#f07c7c" value={look.hips} band={pick(look.hips, [[30, 'stretti'], [65, 'morbidi'], [100, 'larghi']])} onChange={(v) => set('hips', v)} />
+          <Slider label="Vita" color="#8f9cf0" value={look.waist} band={pick(look.waist, [[30, 'molto stretta'], [55, 'stretta'], [100, 'morbida']])} onChange={(v) => set('waist', v)} />
         </section>
 
         <section>
@@ -223,7 +239,7 @@ export default function Appearance({ character, onChange }: { character: Charact
           {status && <span className="muted">{status}</span>}
         </div>
         <p className="muted look-note">
-          Il modellino è stilizzato: serve a scegliere, non è identico al volto fotorealistico. Le foto continuano a partire dal
+          Il modellino è realistico ma resta un personaggio 3D (corpo base MakeHuman, licenza CC0): serve a scegliere, non è identico al volto fotorealistico. Le foto continuano a partire dal
           volto di riferimento e usano la nuova descrizione; con colori molto diversi dall'originale (capelli neri, occhi azzurri)
           il risultato può non essere sempre fedele.
         </p>

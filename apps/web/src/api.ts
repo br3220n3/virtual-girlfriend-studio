@@ -31,6 +31,10 @@ export type Look = {
   freckles: number
   height: number
   build: number
+  tone: number
+  bust: number
+  hips: number
+  waist: number
   makeup: 'nessuno' | 'naturale' | 'glam'
   lip_color: string
   outfit: 'abito' | 'casual' | 'sportivo'

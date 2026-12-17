@@ -46,3 +46,12 @@ async def test_look_endpoints(logged):
     # Valori fuori catalogo o fuori scala: rifiutati
     assert (await logged.put("/api/character/look", json={**look, "hair_color": "verde_alieno"})).status_code == 422
     assert (await logged.put("/api/character/look", json={**look, "height": 300})).status_code == 422
+
+
+def test_body_sliders_reach_photo_prompt():
+    sheet = load_sheet_file()
+    look = Look(tone=80, waist=30, hips=70, height=70)
+    appearance, identity = apply_look(look, sheet.appearance, sheet.visual_identity)
+    assert "toned athletic" in identity.body_prompt and "slim waist and curvy hips" in identity.body_prompt
+    assert "long legs" in identity.body_prompt
+    assert "tonica e atletica" in appearance.skin
