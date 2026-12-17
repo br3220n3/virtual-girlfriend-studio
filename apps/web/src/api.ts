@@ -22,6 +22,15 @@ export type CharacterSheet = {
 }
 export type Character = { version: number; sheet: CharacterSheet }
 export type Conversation = { id: string; title: string; updated_at: string }
+export type Usage = {
+  messages_today: number
+  cost_today_usd: number
+  cost_month_usd: number
+  daily_message_limit: number
+  daily_budget_usd: number
+  monthly_budget_usd: number
+  model: { id: string; name: string; content_policy: string; free: boolean }
+}
 export type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; model_id?: string | null }
 
 export class ApiError extends Error {
@@ -58,6 +67,7 @@ export const api = {
   conversations: () => request<Conversation[]>('/api/conversations'),
   newConversation: () => request<Conversation>('/api/conversations', { method: 'POST' }),
   messages: (id: string) => request<Message[]>(`/api/conversations/${id}/messages`),
+  usage: () => request<Usage>('/api/usage'),
 }
 
 type StreamHandlers = {
@@ -76,7 +86,15 @@ export async function sendMessage(conversationId: string, content: string, h: St
     body: JSON.stringify({ content }),
   })
   if (!res.ok || !res.body) {
-    h.onError(res.status === 401 ? 'Sessione scaduta, rifai il login.' : 'Invio non riuscito.')
+    let message = res.status === 401 ? 'Sessione scaduta, rifai il login.' : 'Invio non riuscito.'
+    if (res.status === 429) {
+      try {
+        message = (await res.json()).detail ?? message
+      } catch {
+        /* risposta senza JSON */
+      }
+    }
+    h.onError(message)
     return
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()

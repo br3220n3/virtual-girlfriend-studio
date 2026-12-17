@@ -7,10 +7,11 @@ import yaml
 from app.core.config import get_settings
 from app.providers.base import ChatProvider, ModelInfo
 from app.providers.mock import MockProvider
+from app.providers.openai_compat import OpenAICompatProvider
 
 ADAPTERS = {
     "mock": MockProvider,
-    # "openai_compatible": arriverà nella Fase 4
+    "openai_compatible": OpenAICompatProvider,
 }
 
 
