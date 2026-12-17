@@ -7,7 +7,7 @@ import pytest
 
 from app.character.schema import load_sheet_file
 from app.core.config import get_settings
-from app.images.service import build_prompt, load_references
+from app.images.service import build_prompt, detect_shot, load_references
 from app.providers.base import ProviderError
 from app.providers.images import CloudflareImageProvider, ImageInfo, ImageRequest
 
@@ -29,8 +29,28 @@ def test_nora_has_visual_identity_and_face_reference():
 def test_prompt_puts_reference_and_scene():
     vi = load_sheet_file().visual_identity
     p = build_prompt(vi, "caffè al mattino in cucina", 1)
-    assert p.startswith("The woman in the reference image")
-    assert "caffè al mattino" in p and "non-explicit" in p
+    assert p.startswith("Casual selfie taken by the woman in the reference image")
+    assert "caffè al mattino" in p and "non-explicit" in p and "fully clothed" in p
+    assert "reference image" not in build_prompt(vi, "al mare", 0)
+    assert build_prompt(vi, "al mare", 1, "pro").startswith("Professional portrait")
+
+
+@pytest.mark.parametrize(
+    ("scene", "shot"),
+    [
+        ("at a cafe with a cappuccino", "selfie"),
+        ("mirror selfie in the hallway", "mirror"),
+        ("foto allo specchio col vestito nero", "mirror"),
+        ("on the beach, taken by a friend", "friend"),
+        ("professional photo on a rooftop", "pro"),
+    ],
+)
+def test_detect_shot(scene, shot):
+    assert detect_shot(scene) == shot
+
+
+async def test_gallery_rejects_unknown_shot(logged):
+    assert (await logged.post("/api/images", json={"scene": "al mare", "shot": "drone"})).status_code == 422
 
 
 async def test_generate_list_and_download(logged, images_dir):

@@ -26,11 +26,48 @@ _BLOCKED = re.compile(
     re.IGNORECASE,
 )
 
+_WHO = "the woman in the reference image, same face and same identity"
+_PHONE = (
+    "Unedited phone snapshot, amateur and spontaneous: slightly tilted imperfect framing, everything in focus, "
+    "ordinary available light, slight noise, real skin texture. Not a professional photo, no studio light, "
+    "no background blur"
+)
+# Come è stata scattata la foto: (inizio del prompt, aspetto finale). Il selfie è il predefinito.
+SHOTS = {
+    "selfie": (
+        f"Casual selfie taken by {_WHO}. She is holding the phone herself at arm's length: the camera is the phone, "
+        "her extended arm reaches toward the lens at the edge of the frame, her face is close to the camera, "
+        "looking into the lens",
+        f"{_PHONE}. Front camera wide-angle perspective",
+    ),
+    "mirror": (
+        f"Mirror selfie taken by {_WHO}. She stands in front of a mirror holding a smartphone in one hand, "
+        "the phone is visible in the reflection and does not cover her face",
+        _PHONE,
+    ),
+    "friend": (f"Casual phone photo of {_WHO}, taken by a friend standing nearby", _PHONE),
+    "pro": (f"Professional portrait photo of {_WHO}", "Professional photography, careful composition and light"),
+}
+_SHOT_WORDS = [
+    ("mirror", re.compile(r"\b(mirror|specchio)\b", re.IGNORECASE)),
+    ("pro", re.compile(r"\b(professional\w*|photo ?shoot|fotografo|servizio fotografico)\b", re.IGNORECASE)),
+    ("friend", re.compile(r"\b(taken by|scattata da|fatta da)\b", re.IGNORECASE)),
+]
+
+
+def detect_shot(scene: str) -> str:
+    """Selfie, salvo che la scena dica altro (specchio, scattata da un'amica, foto professionale)."""
+    return next((shot for shot, words in _SHOT_WORDS if words.search(scene)), "selfie")
+
+
 PHOTO_RULES = (
     "## Foto\n"
     "Puoi mandare foto tue in questa chat. Quando ti chiedono una foto, un selfie o un'immagine (o di rifarne una), "
     "scrivi una o due frasi e chiudi il messaggio con una riga in questo formato esatto:\n"
     "[FOTO: descrizione in inglese della scena: dove sei, cosa fai, cosa indossi, che luce c'è]\n"
+    "Sono selfie che ti scatti tu col telefono, quindi una mano è occupata: descrivi solo cose possibili così. "
+    "Se deve vedersi il vestito o la figura intera scrivi 'mirror selfie'. Solo se te lo chiede lui scrivi "
+    "'taken by a friend' o 'professional photo'.\n"
     "La foto la allega l'app: non dire mai che non puoi mandarla o che non hai una fotocamera, anche se l'hai detto "
     "prima. Sei sempre vestita e la scena non è mai esplicita. Se non ti chiedono una foto, non usare il formato."
 )
@@ -53,13 +90,17 @@ class ImageError(Exception):
         self.status = status
 
 
-def build_prompt(identity: VisualIdentity, scene: str, n_refs: int) -> str:
-    parts = []
-    if n_refs:
-        parts.append("The woman in the reference image" + ("s" if n_refs > 1 else "") + ", same face and same identity")
-    parts += [identity.prompt.strip(), f"Scene: {scene.strip()}"]
+def build_prompt(identity: VisualIdentity, scene: str, n_refs: int, shot: str = "selfie") -> str:
+    opening, look = SHOTS[shot]
+    if not n_refs:
+        opening = opening.replace(_WHO, "a woman")
+    elif n_refs > 1:
+        opening = opening.replace("reference image,", "reference images,")
+    parts = [opening, identity.prompt.strip(), f"Scene: {scene.strip()}"]
     if identity.style:
         parts.append(identity.style.strip())
+    # Lo scatto resta per ultimo: pesa più dello stile generico della scheda
+    parts.append(f"{look}. Tasteful, fully clothed")
     return ". ".join(parts)
 
 
@@ -83,7 +124,7 @@ def check_scene(text: str) -> None:
         raise ImageError(422, "Le immagini restano non esplicite: prova con un'altra scena.")
 
 
-async def generate_image(sheet: CharacterSheet, scene: str, orientation: str = "portrait") -> Path:
+async def generate_image(sheet: CharacterSheet, scene: str, orientation: str = "portrait", shot: str = "auto") -> Path:
     """Genera e salva una foto. Solleva ImageError con un messaggio adatto all'utente."""
     check_scene(scene)
     s = get_settings()
@@ -98,9 +139,10 @@ async def generate_image(sheet: CharacterSheet, scene: str, orientation: str = "
 
     provider = get_image_provider()
     refs = load_references(identity, provider.info.max_references)
+    prompt = build_prompt(identity, scene, len(refs), detect_shot(scene) if shot == "auto" else shot)
     w, h = SIZES[orientation]
     try:
-        data = await provider.generate(ImageRequest(build_prompt(identity, scene, len(refs)), w, h, refs))
+        data = await provider.generate(ImageRequest(prompt, w, h, refs))
     except ProviderError as e:
         raise ImageError(502, str(e)) from e
 

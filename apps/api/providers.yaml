@@ -135,6 +135,17 @@ image_models:
     options:
       timeout_seconds: 120
 
+  # Costo: circa 1.400-1.550 Neuron a foto, quindi circa 7 foto gratis al giorno.
+
+  # FLUX.2 [klein] 4B: circa 110 Neuron a foto (circa 90 gratis al giorno), ma il volto è meno fedele.
+  - id: cf-flux2-klein-4b
+    adapter: cloudflare
+    model: "@cf/black-forest-labs/flux-2-klein-4b"
+    content_policy: suggestive
+    max_references: 4
+    options:
+      timeout_seconds: 120
+
   # FLUX.2 [dev]: più dettagliato e realistico, ma consuma più quota per immagine.
   - id: cf-flux2-dev
     adapter: cloudflare

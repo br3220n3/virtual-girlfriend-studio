@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { Character, User } from '../api'
+import { useEffect, useState } from 'react'
+import { api, type Character, type Usage, type User } from '../api'
 import Chat from '../pages/Chat'
 import Gallery from '../pages/Gallery'
 import Identity from '../pages/Identity'
@@ -25,7 +25,15 @@ type Props = {
 
 export default function Shell({ user, character, onCharacterChange, onLogout }: Props) {
   const [page, setPage] = useState<Page>('chat')
+  const [model, setModel] = useState<Usage['model'] | null>(null)
+  const [hasFace, setHasFace] = useState(true)
   const sheet = character.sheet
+
+  useEffect(() => {
+    api.usage().then((u) => setModel(u.model)).catch(() => setModel(null))
+  }, [])
+
+  const modelLabel = model && (model.mock ? 'Provider di prova' : model.provider || model.name)
 
   return (
     <div className="app">
@@ -33,13 +41,17 @@ export default function Shell({ user, character, onCharacterChange, onLogout }: 
         <div className="brand">
           VIRTUAL <span>GIRLFRIEND</span>
         </div>
-        <div className="pill">PROVIDER DI PROVA</div>
+        {model && <div className="pill" title={model.name}>{modelLabel}</div>}
       </header>
       <div className="layout">
         <aside className="side">
-          <div className="avatar">
-            <small>Ritratto provvisorio</small>
-          </div>
+          {hasFace ? (
+            <img className="portrait" src="/api/images/reference" alt={`Ritratto di ${sheet.name}`} onError={() => setHasFace(false)} />
+          ) : (
+            <div className="avatar">
+              <small>Ritratto provvisorio</small>
+            </div>
+          )}
           <div>
             <div className="name">{sheet.name}</div>
             <div className="sub">{sheet.narrative_age} anni · personaggio AI originale</div>
@@ -52,7 +64,7 @@ export default function Shell({ user, character, onCharacterChange, onLogout }: 
             ))}
           </nav>
           <div className="note">
-            Sei collegato come {user.display_name}. Le risposte arrivano da un provider di prova, senza costi.
+            Sei collegato come {user.display_name}. {model && `Le risposte arrivano da ${model.mock ? 'un provider di prova' : modelLabel}${model.free ? ', senza costi' : ''}.`}
           </div>
         </aside>
         <main className="main">

@@ -30,7 +30,7 @@ export type Usage = {
   daily_message_limit: number
   daily_budget_usd: number
   monthly_budget_usd: number
-  model: { id: string; name: string; content_policy: string; free: boolean }
+  model: { id: string; name: string; content_policy: string; free: boolean; provider: string; mock: boolean }
 }
 export type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; model_id?: string | null; image_url?: string | null }
 
@@ -60,6 +60,7 @@ export type MemoryState = {
   categories: Record<MemoryCategory, string>
   last_run: { at: string; added: number; updated: number; archived: number; error: string | null; model_id: string } | null
 }
+export type Shot = 'auto' | 'selfie' | 'mirror' | 'friend' | 'pro'
 export type GeneratedImage = { name: string; url: string; created_at: string }
 export type MemoryPatch = Partial<Pick<Memory, 'category' | 'content' | 'importance' | 'status'>> & { clear_expiry?: boolean }
 
@@ -111,8 +112,8 @@ export const api = {
   deleteMemory: (id: string) => request<void>(`/api/memories/${id}`, { method: 'DELETE' }),
   deleteAllMemories: () => request<void>('/api/memories?confirm=CANCELLA', { method: 'DELETE' }),
   images: () => request<GeneratedImage[]>('/api/images'),
-  createImage: (scene: string, orientation: 'portrait' | 'square' | 'landscape') =>
-    request<GeneratedImage>('/api/images', { method: 'POST', body: JSON.stringify({ scene, orientation }) }),
+  createImage: (scene: string, orientation: 'portrait' | 'square' | 'landscape', shot: Shot) =>
+    request<GeneratedImage>('/api/images', { method: 'POST', body: JSON.stringify({ scene, orientation, shot }) }),
   extractMemories: () =>
     request<{ added: number; updated: number; archived: number; errors: string[] }>('/api/memories/extract', { method: 'POST' }),
 }
