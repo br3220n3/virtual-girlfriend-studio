@@ -49,6 +49,8 @@ async def complete(provider: ChatProvider, messages: list[ChatMessage], usage: C
 
 # Marcatore del prompt di estrazione dei ricordi: il provider finto lo riconosce e risponde in JSON.
 MEMORY_EXTRACTION_MARKER = "### ESTRAZIONE RICORDI ###"
+# Marcatore della richiesta di un messaggio spontaneo (ultimo messaggio del prompt)
+SPONTANEOUS_MARKER = "### MESSAGGIO SPONTANEO ###"
 
 
 @dataclass

@@ -16,6 +16,7 @@ dependencies = [
     "tzdata>=2024.1",
     "pgvector>=0.4",
     "fastembed>=0.7",
+    "pywebpush>=2.0",
 ]
 
 [dependency-groups]

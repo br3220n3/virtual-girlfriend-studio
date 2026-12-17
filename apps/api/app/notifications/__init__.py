@@ -1,1 +1,1 @@
-"""Modulo previsto nelle fasi successive. Vuoto nel milestone 1."""
+"""Messaggi spontanei di Nora (Fase 8): pianificazione, generazione e notifiche Web Push."""

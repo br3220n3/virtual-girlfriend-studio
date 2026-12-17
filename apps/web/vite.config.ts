@@ -30,6 +30,8 @@ export default defineConfig({
         // Le API non vanno mai in cache: dati privati e sempre aggiornati.
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [],
+        // Gestione delle notifiche push (messaggi spontanei): file in public/
+        importScripts: ['push-sw.js'],
       },
       // In sviluppo il service worker resta spento: altrimenti il browser può mostrare
       // una versione vecchia dopo un aggiornamento. VGS_PWA_DEV=true nel .env lo riaccende per i test.

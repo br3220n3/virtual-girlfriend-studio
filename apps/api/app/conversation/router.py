@@ -39,6 +39,7 @@ class MessageOut(BaseModel):
     created_at: datetime
     model_id: str | None = None
     image_url: str | None = None
+    spontaneous_kind: str | None = None
 
 
 class MessageIn(BaseModel):
@@ -53,6 +54,7 @@ def _message_out(m: Message) -> MessageOut:
         created_at=m.created_at,
         model_id=m.model_id,
         image_url=f"/api/images/{m.image_name}" if m.image_name else None,
+        spontaneous_kind=m.spontaneous_kind,
     )
 
 

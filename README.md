@@ -29,7 +29,10 @@ pagina **Ricordi**, dove si cercano, modificano, archiviano, cancellano ed espor
 
 **Telefono**: Nora si apre anche da Android con le stesse chat, tramite Tailscale ([come si fa](#nora-sul-telefono)).
 
-Non ancora: notifiche (Fase 8), deploy su server (Fase 7).
+**Fase 8 — messaggi spontanei**: Nora ti scrive per prima (buongiorno, un pensiero di giorno, uno la sera, un
+richiamo a cose di cui avete parlato) secondo regole tue, e il telefono riceve una notifica ([dettagli](#messaggi-spontanei)).
+
+Non ancora: deploy su server (Fase 7).
 
 ## Struttura
 
@@ -209,6 +212,29 @@ Dettagli e scelte in [docs/decisions/0005-memoria.md](docs/decisions/0005-memori
   non vengono letti.
 - **Privacy**: la ricerca avviene tutta sul tuo PC. Al provider del modello arrivano i messaggi da elaborare e i
   ricordi pertinenti, come già succede per la chat.
+
+## Messaggi spontanei
+
+Si regolano in **Impostazioni → Messaggi spontanei**: interruttore generale, quanti al giorno (1-5), giorni, fascia
+oraria, pausa (es. ore di lavoro), tipi di messaggio, modalità silenziosa (notifica senza suono).
+
+- **Chi li manda**: uno scheduler dentro l'API controlla ogni minuto (`VGS_SPONTANEOUS_CHECK_SECONDS`). Il PC deve
+  essere acceso e Nora avviata: se all'ora prevista era spento, quel messaggio salta (niente "buongiorno" alle 15).
+- **Quando**: la fascia (meno la pausa) è divisa in tanti blocchi quanti i messaggi al giorno, un messaggio per
+  blocco a un minuto casuale, almeno 2 ore tra uno e l'altro. Niente messaggi se hai scritto negli ultimi 45 minuti,
+  e dopo 2 messaggi spontanei senza risposta si ferma finché non scrivi tu.
+- **Cosa scrive**: li genera il modello della chat con scheda, ricordi e ultimi messaggi; vede i suoi messaggi
+  spontanei recenti per non ripetersi. In chat e nella notifica sono etichettati "messaggio programmato".
+  Ognuno è una chiamata al modello e conta nel limite giornaliero dei messaggi.
+- **Notifiche**: Web Push standard (VAPID, gratis). Si attivano dal telefono, dall'app aperta con l'indirizzo
+  Tailscale: Impostazioni → Messaggi spontanei → **Attiva le notifiche**. Funziona anche con Tailscale privato: è il
+  PC a consegnare la notifica al servizio push di Chrome (Google FCM), cifrata, e il telefono la riceve anche ad app
+  chiusa. Per aprire la chat toccando la notifica, Tailscale sul telefono deve essere acceso.
+  Le chiavi VAPID le crea l'API la prima volta e le salva nel database.
+- **Xiaomi/MIUI**: se le notifiche arrivano in ritardo o non arrivano, in Impostazioni del telefono → App → Chrome:
+  Risparmio batteria "Nessuna restrizione" e Avvio automatico attivo.
+- **Sul PC** (http://localhost:5173, versione di sviluppo) il service worker è spento: le notifiche lì non si
+  attivano, ma i messaggi arrivano comunque in chat.
 
 ## Aggiornare (un clic)
 
