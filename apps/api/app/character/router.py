@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
 from app.auth.service import current_user
+from app.character.look import CATALOG, Look, apply_look, describe_changes
 from app.character.prompt import build_system_prompt
 from app.character.schema import CharacterSheet
 from app.character.service import get_or_create_character, save_new_version
@@ -73,6 +74,32 @@ async def set_levels(body: LevelsIn, user: User = Depends(current_user), db: Asy
                 item.level = wanted[name]
     if changed:
         await save_new_version(db, char, sheet, "livelli: " + ", ".join(changed))
+    return CharacterOut(version=char.active_version, sheet=sheet)
+
+
+class LookOut(BaseModel):
+    look: Look
+    catalog: dict[str, dict[str, dict]]
+
+
+@router.get("/look", response_model=LookOut)
+async def get_look(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Aspetto attuale (quello predefinito se mai modificato) e catalogo delle opzioni."""
+    _, sheet = await get_or_create_character(db, user)
+    return LookOut(look=sheet.look or Look(), catalog=CATALOG)
+
+
+@router.put("/look", response_model=CharacterOut)
+async def set_look(look: Look, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Salva l'aspetto e riscrive descrizione (chat) e prompt delle foto in una nuova versione della scheda."""
+    if bad := look.unknown_options():
+        raise HTTPException(422, f"Valori non previsti per: {', '.join(bad)}")
+    char, sheet = await get_or_create_character(db, user)
+    note = describe_changes(sheet.look or Look(), look)
+    if note or sheet.look is None:
+        sheet.appearance, sheet.visual_identity = apply_look(look, sheet.appearance, sheet.visual_identity)
+        sheet.look = look
+        await save_new_version(db, char, sheet, note or "aspetto salvato")
     return CharacterOut(version=char.active_version, sheet=sheet)
 
 

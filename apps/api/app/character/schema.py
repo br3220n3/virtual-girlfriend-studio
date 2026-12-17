@@ -7,6 +7,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field, field_validator
 
+from app.character.look import Look
+
 # Intensità di tratti, gusti e difetti: 1 = appena accennato, 100 = dominante.
 Level = Field(default=50, ge=1, le=100)
 
@@ -64,6 +66,8 @@ class CharacterSheet(BaseModel):
     narrative_age: int = Field(ge=21, le=80)  # sempre adulta
     appearance: Appearance
     visual_identity: VisualIdentity | None = None
+    # Aspetto regolabile dal tab Aspetto (modellino 3D); None = mai toccato
+    look: Look | None = None
     origins: str
     city: str
     job: str

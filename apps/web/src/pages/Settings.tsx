@@ -1,11 +1,32 @@
 import { useEffect, useState } from 'react'
-import { api, type Usage } from '../api'
+import { api, type Character, type Usage } from '../api'
+import Appearance from './Appearance'
 
 function limit(value: number, max: number, unit = '') {
   return max ? `${value}${unit} di ${max}${unit}` : `${value}${unit} (nessun limite)`
 }
 
-export default function Settings({ onLogout }: { onLogout: () => void }) {
+type Tab = 'generale' | 'aspetto'
+
+type Props = { character: Character; onCharacterChange: (c: Character) => void; onLogout: () => void }
+
+export default function Settings({ character, onCharacterChange, onLogout }: Props) {
+  const [tab, setTab] = useState<Tab>('generale')
+  return (
+    <section className="content">
+      <div className="tabs" role="tablist">
+        {(['generale', 'aspetto'] as Tab[]).map((t) => (
+          <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>
+            {{ generale: 'Generale', aspetto: 'Aspetto' }[t]}
+          </button>
+        ))}
+      </div>
+      {tab === 'generale' ? <General onLogout={onLogout} /> : <Appearance character={character} onChange={onCharacterChange} />}
+    </section>
+  )
+}
+
+function General({ onLogout }: { onLogout: () => void }) {
   const [usage, setUsage] = useState<Usage | null>(null)
 
   useEffect(() => {
@@ -16,7 +37,7 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
   const money = (n: number) => n.toFixed(4)
 
   return (
-    <section className="content">
+    <>
       <div className="welcome">
         <h1>Impostazioni</h1>
         <p>Il modello si sceglie nel file .env (VGS_CHAT_MODEL). La memoria si gestisce nella pagina Ricordi; i messaggi spontanei arriveranno nella Fase 8.</p>
@@ -56,6 +77,6 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
           ? 'Le conversazioni sono salvate sul tuo database. Con il provider di prova nessun dato esce dal tuo PC.'
           : 'Le conversazioni sono salvate sul tuo database. I messaggi recenti, i ricordi pertinenti e la scheda del personaggio vengono inviati al provider del modello attivo per generare la risposta.'}
       </div>
-    </section>
+    </>
   )
 }
