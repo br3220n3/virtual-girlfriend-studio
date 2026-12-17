@@ -31,7 +31,7 @@ export default function Shell({ user, character, onCharacterChange, onLogout }: 
         <div className="brand">
           VIRTUAL <span>GIRLFRIEND</span>
         </div>
-        <div className="pill">MILESTONE 1 · PROVIDER DI PROVA</div>
+        <div className="pill">PROVIDER DI PROVA</div>
       </header>
       <div className="layout">
         <aside className="side">

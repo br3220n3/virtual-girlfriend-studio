@@ -15,7 +15,10 @@ Il personaggio (identità, ricordi, aspetto) vive nell'app; i modelli AI sono pe
 - conversazioni e messaggi salvati in PostgreSQL, ritrovati dopo un riavvio e da un altro dispositivo;
 - nome del personaggio modificabile, con versioni della scheda;
 - PWA installabile (manifest + service worker);
-- 8 test automatici sull'API.
+- test automatici sull'API.
+
+**Fase 3 — personaggio**: scheda completa di Nora (biografia, carattere, voce, gusti, relazione, regole) in un file
+YAML modificabile, prompt di sistema costruito dalla scheda, pagina Identità completa.
 
 Non ancora: modello AI reale (Fase 4), memoria (Fase 5), immagini (Fase 6), notifiche (Fase 8), deploy su server (Fase 7).
 
@@ -96,7 +99,7 @@ Apri <http://localhost:5173>, entra, scrivi un messaggio. La risposta arriva par
 | 3 | Chat in streaming | Il testo compare un po' alla volta |
 | 4 | Persistenza | `Ctrl+C`, poi di nuovo `docker compose up`: i messaggi ci sono ancora |
 | 5 | Nome modificabile | Identità → cambia nome → Salva: cambia nella sidebar e resta dopo il riavvio |
-| 6 | Test automatici | `docker compose exec -e VGS_TEST_ADMIN_URL=postgresql://vgs:vgs@db:5432/vgs api pytest -q` → `8 passed` |
+| 6 | Test automatici | `docker compose exec -e VGS_TEST_ADMIN_URL=postgresql://vgs:vgs@db:5432/vgs api pytest -q` → tutti `passed` |
 | 7 | Installazione su Android | Vedi sotto |
 
 Documentazione interattiva dell'API: <http://localhost:5173/api/docs>.
@@ -121,6 +124,21 @@ cloudflared tunnel --url http://localhost:5173
 Il comando stampa un indirizzo `https://<parole-a-caso>.trycloudflare.com`. Aprilo con Chrome sul telefono,
 entra, poi menu ⋮ → **Installa app** (o "Aggiungi a schermata Home"). Chiudi il tunnel con `Ctrl+C` quando hai finito:
 finché è aperto, chiunque abbia l'indirizzo vede la pagina di login.
+
+## Modificare il personaggio
+
+La scheda di Nora (biografia, carattere, voce, gusti, regole) sta in
+[`apps/api/characters/nora.yaml`](apps/api/characters/nora.yaml). Per cambiarla:
+
+1. Modifica il file con VS Code (attenzione all'indentazione: è YAML).
+2. Importala come nuova versione:
+   ```powershell
+   docker compose exec api python -m app.character.cli import characters/nora.yaml
+   ```
+3. Ricarica l'app. Chat e ricordi restano intatti; le versioni precedenti restano nello storico del database.
+
+Il nome si cambia anche dalla pagina Identità. Per vedere il prompt di sistema che riceve il modello:
+<http://localhost:5173/api/character/prompt> (da loggato).
 
 ## Comandi utili
 

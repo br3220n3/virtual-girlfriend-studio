@@ -4,9 +4,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
 from app.auth.service import current_user
+from app.character.prompt import build_system_prompt
 from app.character.schema import CharacterSheet
 from app.character.service import get_or_create_character, save_new_version
 from app.core.db import get_db
+from app.providers.registry import get_chat_provider
 
 router = APIRouter(prefix="/api/character", tags=["character"])
 
@@ -26,6 +28,14 @@ async def get_character(user: User = Depends(current_user), db: AsyncSession = D
     return CharacterOut(version=char.active_version, sheet=sheet)
 
 
+@router.put("", response_model=CharacterOut)
+async def replace_sheet(sheet: CharacterSheet, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Sostituisce l'intera scheda creando una nuova versione."""
+    char, _ = await get_or_create_character(db, user)
+    await save_new_version(db, char, sheet, "scheda modificata dall'API")
+    return CharacterOut(version=char.active_version, sheet=sheet)
+
+
 @router.patch("/name", response_model=CharacterOut)
 async def rename(body: NameIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     char, sheet = await get_or_create_character(db, user)
@@ -34,3 +44,11 @@ async def rename(body: NameIn, user: User = Depends(current_user), db: AsyncSess
         sheet.name = new_name
         await save_new_version(db, char, sheet, f"nome cambiato in {new_name}")
     return CharacterOut(version=char.active_version, sheet=sheet)
+
+
+@router.get("/prompt")
+async def preview_prompt(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Mostra il prompt di sistema che riceverebbe il modello attivo (utile per il debug)."""
+    _, sheet = await get_or_create_character(db, user)
+    info = get_chat_provider().info
+    return {"model": info.id, "content_policy": info.content_policy, "prompt": build_system_prompt(sheet, info.content_policy, user.display_name)}
