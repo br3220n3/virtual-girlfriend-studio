@@ -90,3 +90,43 @@ async def test_cannot_read_other_users_conversation(logged):
     logged.cookies.clear()
     await logged.post("/api/auth/login", json={"username": "intruso", "password": "password-intruso-1"})
     assert (await logged.get(f"/api/conversations/{conv['id']}/messages")).status_code == 404
+
+
+async def test_usage_and_daily_limit(logged):
+    from app.core.config import get_settings
+
+    conv = (await logged.post("/api/conversations")).json()
+    await logged.post(f"/api/conversations/{conv['id']}/messages", json={"content": "uno"})
+    usage = (await logged.get("/api/usage")).json()
+    assert usage["messages_today"] >= 1
+    assert usage["model"]["id"] == "mock" and usage["model"]["free"] is True
+
+    s = get_settings()
+    old = s.daily_message_limit
+    s.daily_message_limit = usage["messages_today"]
+    try:
+        r = await logged.post(f"/api/conversations/{conv['id']}/messages", json={"content": "due"})
+        assert r.status_code == 429
+        assert "limite" in r.json()["detail"]
+        msgs = (await logged.get(f"/api/conversations/{conv['id']}/messages")).json()
+        assert [m["content"] for m in msgs if m["role"] == "user"] == ["uno"]
+    finally:
+        s.daily_message_limit = old
+
+
+async def test_provider_error_reaches_chat(logged, monkeypatch):
+    from app.conversation import router as conv_router
+    from app.providers.base import ModelInfo, ProviderError
+
+    class Broken:
+        info = ModelInfo(id="rotto", adapter="mock", model="x")
+
+        async def stream(self, messages, usage):
+            raise ProviderError("Limite di richieste raggiunto")
+            yield ""
+
+    monkeypatch.setattr(conv_router, "get_chat_provider", lambda: Broken())
+    conv = (await logged.post("/api/conversations")).json()
+    r = await logged.post(f"/api/conversations/{conv['id']}/messages", json={"content": "ci sei?"})
+    events = parse_sse(r.text)
+    assert events[-1] == ("error", {"message": "Limite di richieste raggiunto"})

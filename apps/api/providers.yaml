@@ -1,12 +1,20 @@
-# Modelli di chat disponibili. Il modello attivo si sceglie con VGS_CHAT_MODEL nel file .env.
-# Prezzi in USD per milione di token: servono al registro dei costi. Verificarli sul listino ufficiale
-# prima di aggiungere un modello reale.
+# Modelli di chat disponibili. Il modello attivo si sceglie con VGS_CHAT_MODEL nel file .env
+# (dopo una modifica: docker compose up -d, che ricrea il container e rilegge il .env).
+#
+# Prezzi in USD per milione di token: servono al controllo consumi (budget nel .env).
+# Verificati sui listini ufficiali il 17/12/2026; i piani gratuiti cambiano spesso, ricontrollali.
 #
 # content_policy dice cosa consentono i termini del provider:
 #   romantic   = affettuoso e romantico, niente contenuti sessuali
 #   suggestive = seducente e allusivo, non esplicito
+#
+# Opzioni dell'adapter openai_compatible:
+#   base_url, api_key_env (nome della variabile nel .env), provider_name (per i messaggi d'errore),
+#   max_tokens (lunghezza massima della risposta), temperature, timeout_seconds,
+#   extra_body (parametri in più per il provider), headers.
 
 chat_models:
+  # Provider finto: nessuna chiave, nessun costo. Utile per sviluppo e test.
   - id: mock
     adapter: mock
     model: mock-1
@@ -17,14 +25,70 @@ chat_models:
     options:
       delay_seconds: 0.03
 
-# Esempio per la Fase 4 (non attivo finché non esiste l'adapter openai_compatible):
-#  - id: mistral-small
-#    adapter: openai_compatible
-#    model: <nome modello dal listino Mistral>
-#    content_policy: suggestive
-#    context_window: 128000
-#    price_in_per_mtok: 0.15
-#    price_out_per_mtok: 0.60
-#    options:
-#      base_url: https://api.mistral.ai/v1
-#      api_key_env: VGS_MISTRAL_API_KEY
+  # Groq, piano gratuito (nessuna carta). Limiti del piano: poche richieste al minuto e al giorno,
+  # bastano per una persona. I termini vietano solo contenuti sessuali illegali: il tono resta non esplicito.
+  # Chiave: https://console.groq.com/keys  -> VGS_GROQ_API_KEY
+  - id: groq-gpt-oss
+    adapter: openai_compatible
+    model: openai/gpt-oss-120b
+    content_policy: suggestive
+    context_window: 131072
+    price_in_per_mtok: 0   # gratis sul piano Free; se passi al piano a pagamento aggiorna i prezzi
+    price_out_per_mtok: 0
+    options:
+      provider_name: Groq
+      base_url: https://api.groq.com/openai/v1
+      api_key_env: VGS_GROQ_API_KEY
+      max_tokens: 1200     # include il "ragionamento" interno del modello, che non viene mostrato
+      temperature: 0.9
+      extra_body:
+        reasoning_effort: low
+
+  # OpenRouter, router dei soli modelli gratuiti: sceglie da solo un modello :free disponibile.
+  # Senza credito: circa 50 richieste al giorno. Il modello può cambiare da una risposta all'altra.
+  # Chiave: https://openrouter.ai/keys  -> VGS_OPENROUTER_API_KEY
+  - id: openrouter-free
+    adapter: openai_compatible
+    model: openrouter/free
+    content_policy: romantic   # il modello reale varia: teniamo il livello più prudente
+    context_window: 32000
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+    options:
+      provider_name: OpenRouter
+      base_url: https://openrouter.ai/api/v1
+      api_key_env: VGS_OPENROUTER_API_KEY
+      max_tokens: 700
+      headers:
+        X-Title: Virtual Girlfriend Studio
+
+  # Mistral, a pagamento (credito prepagato: il piano Free non include l'API).
+  # Prezzi dal listino ufficiale per Mistral Large: 0,5 $ input / 1,5 $ output per milione di token.
+  # Chiave: https://console.mistral.ai  -> VGS_MISTRAL_API_KEY
+  - id: mistral-large
+    adapter: openai_compatible
+    model: mistral-large-latest
+    content_policy: suggestive
+    context_window: 128000
+    price_in_per_mtok: 0.5
+    price_out_per_mtok: 1.5
+    options:
+      provider_name: Mistral
+      base_url: https://api.mistral.ai/v1
+      api_key_env: VGS_MISTRAL_API_KEY
+      max_tokens: 700
+
+  # Modello locale con Ollama sul PC (gratis, nessun dato esce di casa). Serve una GPU adeguata.
+  # Installa Ollama, poi: ollama pull <modello>  e scrivi qui il nome del modello.
+  - id: ollama-local
+    adapter: openai_compatible
+    model: qwen3:8b
+    content_policy: suggestive
+    context_window: 32000
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+    options:
+      provider_name: Ollama
+      base_url: http://host.docker.internal:11434/v1
+      max_tokens: 700
+      timeout_seconds: 180

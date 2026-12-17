@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     providers_file: Path = Path(__file__).resolve().parents[2] / "providers.yaml"
     chat_model: str = "mock"
 
+    # Controllo consumi (0 = nessun limite). Il costo è calcolato con i prezzi di providers.yaml.
+    daily_message_limit: int = 200
+    daily_budget_usd: float = 0.50
+    monthly_budget_usd: float = 5.0
+    # Fuso orario per "oggi" e "questo mese" nei conteggi
+    timezone: str = "Europe/Rome"
+
     # Quanti messaggi recenti mandare al modello come contesto
     history_messages: int = 20
 

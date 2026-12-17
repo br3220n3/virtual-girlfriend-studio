@@ -20,7 +20,10 @@ Il personaggio (identità, ricordi, aspetto) vive nell'app; i modelli AI sono pe
 **Fase 3 — personaggio**: scheda completa di Nora (biografia, carattere, voce, gusti, relazione, regole) in un file
 YAML modificabile, prompt di sistema costruito dalla scheda, pagina Identità completa.
 
-Non ancora: modello AI reale (Fase 4), memoria (Fase 5), immagini (Fase 6), notifiche (Fase 8), deploy su server (Fase 7).
+**Fase 4 — modello AI vero**: adapter unico per le API compatibili OpenAI (Groq, OpenRouter, Mistral, Ollama),
+modello scelto dal `.env`, errori del provider spiegati in chat, controllo consumi con limiti giornalieri e mensili.
+
+Non ancora: memoria (Fase 5), immagini (Fase 6), notifiche (Fase 8), deploy su server (Fase 7).
 
 ## Struttura
 
@@ -140,6 +143,35 @@ La scheda di Nora (biografia, carattere, voce, gusti, regole) sta in
 Il nome si cambia anche dalla pagina Identità. Per vedere il prompt di sistema che riceve il modello:
 <http://localhost:5173/api/character/prompt> (da loggato).
 
+## Collegare un modello AI vero
+
+Il modello attivo si sceglie con `VGS_CHAT_MODEL` nel file `.env`; l'elenco è in
+[`apps/api/providers.yaml`](apps/api/providers.yaml). Consigliato per partire a costo zero: **Groq, piano gratuito**.
+
+1. Crea un account su <https://console.groq.com> (non serve la carta) e apri **API Keys** → **Create API Key**.
+   Copia la chiave: viene mostrata una volta sola.
+2. Nel file `.env` imposta:
+   ```
+   VGS_CHAT_MODEL=groq-gpt-oss
+   VGS_GROQ_API_KEY=la-tua-chiave
+   ```
+3. Ricrea il container dell'API (un semplice restart non rilegge il `.env`):
+   ```powershell
+   docker compose up -d
+   ```
+4. Scrivi a Nora. In **Impostazioni** vedi il modello attivo, i messaggi di oggi e la spesa stimata.
+
+Alternative: `openrouter-free` (gratis, circa 50 richieste al giorno, il modello sottostante può cambiare),
+`mistral-large` (a pagamento, credito prepagato), `ollama-local` (gratis sul tuo PC, serve una GPU).
+Per tornare al provider finto: `VGS_CHAT_MODEL=mock`.
+
+**Controllo consumi** (nel `.env`, 0 = nessun limite): `VGS_DAILY_MESSAGE_LIMIT`, `VGS_DAILY_BUDGET_USD`,
+`VGS_MONTHLY_BUDGET_USD`. Raggiunto un limite, Nora non chiama il modello e lo dice in chat.
+Il costo è stimato con i prezzi di `providers.yaml`: per i modelli gratuiti resta 0.
+
+**Privacy**: con un modello esterno, la scheda del personaggio e gli ultimi messaggi vengono inviati al provider.
+Con i modelli gratuiti alcuni provider possono conservare o usare i dati: leggi i loro termini.
+
 ## Comandi utili
 
 ```powershell
@@ -156,4 +188,6 @@ docker compose exec db psql -U vgs
 ## Costi
 
 Milestone 1: zero. Nessun servizio a pagamento, nessuna chiave API.
+Fase 4: zero con Groq (piano gratuito), OpenRouter free o Ollama locale; i limiti del `.env` proteggono dai costi
+se passi a un modello a pagamento.
 La stima completa (server, LLM, immagini) è nel documento di progetto.

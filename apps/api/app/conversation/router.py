@@ -18,6 +18,7 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal, get_db, utcnow
 from app.providers.base import ChatMessage, ChatUsage, ProviderError
 from app.providers.registry import estimate_cost, get_chat_provider
+from app.usage.service import usage_summary
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
@@ -94,6 +95,11 @@ async def send_message(
     conv = await _own_conversation(db, user, conversation_id)
     char, sheet = await get_or_create_character(db, user)
     provider = get_chat_provider()
+
+    # Controllo consumi prima di spendere: se un limite è raggiunto non chiamiamo il modello
+    blocked = (await usage_summary(db, user.id)).blocked_reason()
+    if blocked:
+        raise HTTPException(429, blocked)
 
     user_msg = Message(conversation_id=conv.id, role="user", content=body.content.strip())
     db.add(user_msg)
