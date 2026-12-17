@@ -46,6 +46,8 @@ services:
     environment:
       VGS_API_PROXY: http://api:8000
       VGS_POLLING: "true"
+      # Service worker della PWA in sviluppo: spento salvo VGS_PWA_DEV=true nel .env
+      VITE_PWA_DEV: ${VGS_PWA_DEV:-false}
     volumes:
       - ./apps/web:/web
       - web_node_modules:/web/node_modules

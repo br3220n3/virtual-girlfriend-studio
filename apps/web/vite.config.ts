@@ -31,7 +31,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [],
       },
-      devOptions: { enabled: true },
+      // In sviluppo il service worker resta spento: altrimenti il browser può mostrare
+      // una versione vecchia dopo un aggiornamento. VGS_PWA_DEV=true nel .env lo riaccende per i test.
+      devOptions: { enabled: process.env.VITE_PWA_DEV === 'true' },
     }),
   ],
   server: {
