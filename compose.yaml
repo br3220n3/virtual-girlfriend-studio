@@ -1,5 +1,6 @@
 # Ambiente di sviluppo completo. Dalla cartella del progetto:
-#   docker compose -f infra/docker-compose.yml up --build
+#   docker compose up --build
+# Le porte sul PC si cambiano nel file .env (VGS_WEB_PORT, VGS_API_PORT, VGS_DB_PORT).
 name: vgs
 
 services:
@@ -10,7 +11,7 @@ services:
       POSTGRES_PASSWORD: vgs
       POSTGRES_DB: vgs
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${VGS_DB_PORT:-15432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,17 +21,17 @@ services:
       retries: 20
 
   api:
-    build: ../apps/api
+    build: ./apps/api
     env_file:
-      - path: ../.env
+      - path: ./.env
         required: false
     environment:
       VGS_DATABASE_URL: postgresql+psycopg://vgs:vgs@db:5432/vgs
       WATCHFILES_FORCE_POLLING: "true"
     volumes:
-      - ../apps/api:/app
+      - ./apps/api:/app
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${VGS_API_PORT:-18000}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -43,10 +44,10 @@ services:
       VGS_API_PROXY: http://api:8000
       VGS_POLLING: "true"
     volumes:
-      - ../apps/web:/web
+      - ./apps/web:/web
       - web_node_modules:/web/node_modules
     ports:
-      - "5173:5173"
+      - "${VGS_WEB_PORT:-5173}:5173"
     depends_on:
       - api
 

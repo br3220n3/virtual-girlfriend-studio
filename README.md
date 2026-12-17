@@ -35,8 +35,7 @@ apps/
     providers.yaml     modelli disponibili e loro limiti di contenuto
     tests/
   web/                 PWA React + Vite + TypeScript
-infra/
-  docker-compose.yml   ambiente di sviluppo completo
+compose.yaml           ambiente di sviluppo completo (Docker Compose)
 docs/decisions/        perché abbiamo scelto cosa
 ```
 
@@ -67,7 +66,7 @@ Copy-Item .env.example .env
 ### 3. Avvia tutto
 
 ```powershell
-docker compose -f infra/docker-compose.yml up --build
+docker compose up --build
 ```
 
 La prima volta scarica le immagini e installa le dipendenze: qualche minuto.
@@ -79,7 +78,7 @@ Lascia questa finestra aperta; per fermare tutto premi `Ctrl+C`.
 In una **seconda** finestra PowerShell, nella cartella del progetto:
 
 ```powershell
-docker compose -f infra/docker-compose.yml exec api python -m app.auth.cli create-user andrea "Andrea"
+docker compose exec api python -m app.auth.cli create-user andrea "Andrea"
 ```
 
 Ti chiede la password due volte (almeno 10 caratteri, non viene mostrata).
@@ -95,12 +94,19 @@ Apri <http://localhost:5173>, entra, scrivi un messaggio. La risposta arriva par
 | 1 | L'API è viva | <http://localhost:5173/api/health> risponde `{"status":"ok","database":"ok"}` |
 | 2 | Login corretto e sbagliato | Password sbagliata: "Credenziali non valide". Giusta: entri |
 | 3 | Chat in streaming | Il testo compare un po' alla volta |
-| 4 | Persistenza | `Ctrl+C`, poi di nuovo `docker compose -f infra/docker-compose.yml up`: i messaggi ci sono ancora |
+| 4 | Persistenza | `Ctrl+C`, poi di nuovo `docker compose up`: i messaggi ci sono ancora |
 | 5 | Nome modificabile | Identità → cambia nome → Salva: cambia nella sidebar e resta dopo il riavvio |
-| 6 | Test automatici | `docker compose -f infra/docker-compose.yml exec -e VGS_TEST_ADMIN_URL=postgresql://vgs:vgs@db:5432/vgs api pytest -q` → `8 passed` |
+| 6 | Test automatici | `docker compose exec -e VGS_TEST_ADMIN_URL=postgresql://vgs:vgs@db:5432/vgs api pytest -q` → `8 passed` |
 | 7 | Installazione su Android | Vedi sotto |
 
-Documentazione interattiva dell'API: <http://localhost:8000/api/docs>.
+Documentazione interattiva dell'API: <http://localhost:5173/api/docs>.
+
+### Porte già occupate
+
+Se all'avvio compare `port is already allocated`, un altro programma usa quella porta.
+Apri il file `.env` e cambia `VGS_WEB_PORT`, `VGS_API_PORT` o `VGS_DB_PORT`, poi rilancia `docker compose up`.
+Per vedere chi occupa una porta: `Get-NetTCPConnection -LocalPort 8000 | Select-Object OwningProcess` e poi
+`Get-Process -Id <numero>`. Se cambi `VGS_WEB_PORT`, l'indirizzo dell'app diventa `http://localhost:<porta>`.
 
 ### Provare la PWA su Android
 
@@ -120,13 +126,13 @@ finché è aperto, chiunque abbia l'indirizzo vede la pagina di login.
 
 ```powershell
 # Ferma e cancella anche il database di sviluppo (riparti da zero)
-docker compose -f infra/docker-compose.yml down -v
+docker compose down -v
 
 # Log di un servizio
-docker compose -f infra/docker-compose.yml logs -f api
+docker compose logs -f api
 
 # Console del database
-docker compose -f infra/docker-compose.yml exec db psql -U vgs
+docker compose exec db psql -U vgs
 ```
 
 ## Costi
