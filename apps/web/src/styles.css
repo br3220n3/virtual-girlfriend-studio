@@ -95,3 +95,8 @@ button, input, select, textarea { font: inherit; }
   .welcome h1 { font-size: 21px; }
   .msg { max-width: 88%; }
 }
+
+.card.wide { grid-column: 1 / -1; }
+.card p + p { margin-top: 6px; }
+.card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 4px; }
+.card ul strong { color: var(--text); font-weight: 600; }

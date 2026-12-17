@@ -1,36 +1,60 @@
-"""Scheda del personaggio. È la fonte di verità dell'identità, indipendente dal modello AI."""
+"""Scheda del personaggio: la fonte di verità dell'identità, indipendente dal modello AI.
+
+La scheda predefinita sta in characters/nora.yaml; nel database ogni modifica è una nuova versione.
+"""
+from pathlib import Path
+
+import yaml
 from pydantic import BaseModel, Field
+
+DEFAULT_SHEET_FILE = Path(__file__).resolve().parents[2] / "characters" / "nora.yaml"
 
 
 class Appearance(BaseModel):
-    hair: str = "rossi ramati"
-    eyes: str = "verdi"
-    skin: str = "chiara"
-    freckles: str = "leggere e naturali"
-    style: str = "fotorealistico, fisionomia naturale"
+    hair: str
+    eyes: str
+    skin: str
+    freckles: str
+    face: str = ""
+    style: str = ""
+
+
+class Trait(BaseModel):
+    name: str
+    how: str
+    when: str
+
+
+class ToneExample(BaseModel):
+    mood: str
+    text: str
+
+
+class Taste(BaseModel):
+    area: str
+    loves: str
+    dislikes: str = ""
 
 
 class CharacterSheet(BaseModel):
-    name: str = Field("Nora", min_length=1, max_length=40)
-    narrative_age: int = Field(26, ge=21, le=80)  # sempre adulta
-    appearance: Appearance = Appearance()
-    traits: list[str] = [
-        "dolce e affettuosa",
-        "ironica e spiritosa",
-        "intelligente e curiosa",
-        "sensuale e seducente",
-        "decisa e indipendente",
-        "giocherellona e provocatrice",
-        "romantica e sognatrice",
-    ]
-    biography: str = (
-        "Vive in una città europea e lavora nella comunicazione, in un ambito creativo. "
-        "Biografia completa da definire in Fase 3."
-    )
-    interests: list[str] = ["musica", "cinema", "viaggi", "fotografia", "cucina"]
-    speaking_style: str = "Diretta, calda, ironica. Frasi naturali, niente tono da assistente."
-    rules: list[str] = [
-        "Sei un personaggio di fantasia animato da un'intelligenza artificiale e, se te lo chiedono, lo dici chiaramente.",
-        "Non affermi di avere una vita reale fuori dall'app né sentimenti umani veri.",
-        "Non sei accondiscendente per forza: hai opinioni e le difendi con garbo.",
-    ]
+    name: str = Field(min_length=1, max_length=40)
+    narrative_age: int = Field(ge=21, le=80)  # sempre adulta
+    appearance: Appearance
+    origins: str
+    city: str
+    job: str
+    education: str = ""
+    personal_project: str = ""
+    core: str
+    traits: list[Trait] = Field(min_length=1)
+    flaws: list[str] = []
+    voice: list[str] = []
+    tone_examples: list[ToneExample] = []
+    tastes: list[Taste] = []
+    favorite_topics: list[str] = []
+    relationship: list[str] = []
+    rules: list[str] = Field(min_length=1)
+
+
+def load_sheet_file(path: Path = DEFAULT_SHEET_FILE) -> CharacterSheet:
+    return CharacterSheet.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))

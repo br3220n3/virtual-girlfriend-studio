@@ -4,11 +4,21 @@ export type User = { username: string; display_name: string }
 export type CharacterSheet = {
   name: string
   narrative_age: number
-  appearance: Record<string, string>
-  traits: string[]
-  biography: string
-  interests: string[]
-  speaking_style: string
+  appearance: { hair: string; eyes: string; skin: string; freckles: string; face: string; style: string }
+  origins: string
+  city: string
+  job: string
+  education: string
+  personal_project: string
+  core: string
+  traits: { name: string; how: string; when: string }[]
+  flaws: string[]
+  voice: string[]
+  tone_examples: { mood: string; text: string }[]
+  tastes: { area: string; loves: string; dislikes: string }[]
+  favorite_topics: string[]
+  relationship: string[]
+  rules: string[]
 }
 export type Character = { version: number; sheet: CharacterSheet }
 export type Conversation = { id: string; title: string; updated_at: string }
