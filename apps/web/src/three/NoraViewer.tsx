@@ -1,13 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { buildNora, type LookColors, type LookShape, type NoraModel } from './noraModel'
+import { buildRealNora, loadBody, type BodyData, type RealShape } from './noraReal'
 
 export type View = 'figura' | 'viso'
 
 const VIEWS: Record<View, { target: [number, number, number]; dist: number }> = {
-  figura: { target: [0, 0.92, 0], dist: 3.9 },
-  viso: { target: [0, 1.6, 0], dist: 0.85 },
+  figura: { target: [0, 0.88, 0], dist: 3.9 },
+  viso: { target: [0, 1.58, 0.05], dist: 0.75 },
 }
 
 type Scene = {
@@ -20,9 +21,14 @@ type Scene = {
 }
 
 /** Visualizzatore: si gira col dito o col mouse, gira da solo finché non lo tocchi, sbatte le palpebre. */
-export default function NoraViewer({ shape, colors, view }: { shape: LookShape; colors: LookColors; view: View }) {
+export default function NoraViewer({ shape, colors, view }: { shape: LookShape & RealShape; colors: LookColors; view: View }) {
   const host = useRef<HTMLDivElement>(null)
   const s = useRef<Scene | null>(null)
+  // Corpo realistico (MakeHuman); se il file non arriva si ripiega sulla statuina
+  const [body, setBody] = useState<BodyData | 'fallback' | null>(null)
+  useEffect(() => {
+    loadBody().then(setBody, () => setBody('fallback'))
+  }, [])
 
   useEffect(() => {
     const el = host.current!
@@ -46,6 +52,8 @@ export default function NoraViewer({ shape, colors, view }: { shape: LookShape; 
     key.shadow.camera.near = 0.5
     key.shadow.camera.far = 8
     key.shadow.radius = 4
+    key.shadow.bias = -0.0004
+    key.shadow.normalBias = 0.02
     scene.add(key)
     const rim = new THREE.DirectionalLight('#d98ba7', 2)
     rim.position.set(-2, 2.2, -2.5)
@@ -105,9 +113,8 @@ export default function NoraViewer({ shape, colors, view }: { shape: LookShape; 
         camera.position.copy(controls.target).add(offset)
         if (controls.target.distanceTo(st.goal.target) < 0.002 && Math.abs(offset.length() - st.goal.dist) < 0.002) st.goal = null
       }
-      if (st.model) {
-        // Respiro e battito di ciglia
-        st.model.root.children[0].scale.y = 1 + Math.sin(t * 1.6) * 0.004
+      if (st.model && st.model.eyes.length) {
+        // Battito di ciglia (solo statuina)
         const blink = t > nextBlink ? Math.max(0.1, Math.abs(Math.cos((t - nextBlink) * 18))) : 1
         if (t > nextBlink + 0.18) nextBlink = t + 2.5 + Math.random() * 3
         st.model.eyes.forEach((e) => (e.scale.y = blink))
@@ -128,13 +135,13 @@ export default function NoraViewer({ shape, colors, view }: { shape: LookShape; 
   }, [])
 
   // Ricostruisce il modellino quando cambia l'aspetto
-  const key = JSON.stringify([shape, colors])
+  const key = JSON.stringify([shape, colors, body === null ? 0 : 1])
   useEffect(() => {
     const st = s.current
-    if (!st) return
+    if (!st || body === null) return
     st.model?.dispose()
     if (st.model) st.scene.remove(st.model.root)
-    st.model = buildNora(shape, colors)
+    st.model = body === 'fallback' ? buildNora(shape, colors) : buildRealNora(body, shape, colors)
     st.scene.add(st.model.root)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])

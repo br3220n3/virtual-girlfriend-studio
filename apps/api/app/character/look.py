@@ -76,8 +76,12 @@ class Look(BaseModel):
     eye_color: str = "verde"
     skin_tone: str = "chiara"
     freckles: int = Field(default=30, ge=0, le=100)
-    height: int = Field(default=44, ge=1, le=100)
-    build: int = Field(default=35, ge=1, le=100)
+    height: int = Field(default=52, ge=1, le=100)
+    build: int = Field(default=42, ge=1, le=100)
+    tone: int = Field(default=68, ge=1, le=100)
+    bust: int = Field(default=58, ge=1, le=100)
+    hips: int = Field(default=62, ge=1, le=100)
+    waist: int = Field(default=38, ge=1, le=100)
     makeup: Literal["nessuno", "naturale", "glam"] = "naturale"
     lip_color: str = "rosa"
     outfit: Literal["abito", "casual", "sportivo"] = "abito"
@@ -125,12 +129,26 @@ def _freckles_it(v: int) -> str:
     return _pick(v, [(5, "nessuna"), (35, "poche, leggere, su naso e zigomi"), (70, "ben visibili su naso e guance"), (100, "tantissime, su tutto il viso")])
 
 
-def _build_en(v: int) -> str:
-    return _pick(v, [(20, "petite slender figure"), (45, "slim figure"), (70, "softly curvy figure"), (100, "curvy figure")])
+def _build_en(look: Look) -> str:
+    build = _pick(look.build, [(20, "petite slender"), (45, "slim"), (70, "soft"), (100, "full-figured")])
+    tone = _pick(look.tone, [(30, ""), (60, "fit "), (85, "toned athletic "), (100, "very athletic muscular ")])
+    parts = [f"{tone}{build} figure"]
+    if look.waist <= 40 and look.hips >= 55:
+        parts.append("slim waist and curvy hips")
+    elif look.hips >= 70:
+        parts.append("curvy hips")
+    if look.tone >= 65:
+        parts.append("defined abs")
+    if look.height >= 60:
+        parts.append("long legs")
+    return ", ".join(parts)
 
 
-def _build_it(v: int) -> str:
-    return _pick(v, [(20, "minuta e sottile"), (45, "snella"), (70, "morbida"), (100, "formosa")])
+def _build_it(look: Look) -> str:
+    build = _pick(look.build, [(20, "minuta e sottile"), (45, "snella"), (70, "morbida"), (100, "formosa")])
+    tone = _pick(look.tone, [(30, ""), (60, ", in forma"), (85, ", tonica e atletica"), (100, ", molto muscolosa")])
+    shape = ", vita stretta e fianchi morbidi" if look.waist <= 40 and look.hips >= 55 else ""
+    return f"{build}{tone}{shape}"
 
 
 def _makeup_en(look: Look) -> str:
@@ -161,7 +179,7 @@ def apply_look(
         update={
             "hair": _hair_it(look),
             "eyes": c["eye_color"][look.eye_color]["it"],
-            "skin": f"{c['skin_tone'][look.skin_tone]['it']}; alta circa {cm} cm, corporatura {_build_it(look.build)}",
+            "skin": f"{c['skin_tone'][look.skin_tone]['it']}; alta circa {cm} cm, corporatura {_build_it(look)}",
             "freckles": _freckles_it(look.freckles),
             "style": f"{_base_style()}; trucco {c['makeup'][look.makeup]['it']}; il look che preferisce per le foto: {outfit_it}",
         }
@@ -184,7 +202,7 @@ def apply_look(
     if changed:
         prompt += ". Same face as the reference, but " + ", ".join(changed)
 
-    body = f"a 26 years old woman about {cm} cm tall with {_hair_en(look)}, {skin_en} skin, {_build_en(look.build)}"
+    body = f"a 26 years old woman about {cm} cm tall with {_hair_en(look)}, {skin_en} skin, {_build_en(look)}"
     return new_appearance, identity.model_copy(update={"prompt": prompt, "body_prompt": body})
 
 
@@ -192,7 +210,7 @@ def describe_changes(old: Look, new: Look) -> str:
     labels = {
         "hair_color": "capelli", "hair_length": "lunghezza capelli", "hair_wave": "piega", "bangs": "frangia",
         "eye_color": "occhi", "skin_tone": "carnagione", "freckles": "lentiggini", "height": "altezza",
-        "build": "corporatura", "makeup": "trucco", "lip_color": "rossetto", "outfit": "outfit", "outfit_color": "colore outfit",
+        "build": "corporatura", "tone": "tonicità", "bust": "seno", "hips": "fianchi", "waist": "vita", "makeup": "trucco", "lip_color": "rossetto", "outfit": "outfit", "outfit_color": "colore outfit",
     }
     diff = [f"{labels[k]} {getattr(old, k)}→{getattr(new, k)}" for k in labels if getattr(old, k) != getattr(new, k)]
     return "aspetto: " + ", ".join(diff) if diff else ""

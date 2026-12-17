@@ -1,0 +1,403 @@
+{
+ "source": "MakeHuman 1.x assets (CC0): base.obj, targets, default_weights",
+ "units": "dm",
+ "vertices": 13774,
+ "buffers": {
+  "position": {
+   "offset": 0,
+   "dtype": "float32",
+   "count": 41322
+  },
+  "tris:body": {
+   "offset": 165288,
+   "dtype": "uint32",
+   "count": 80268
+  },
+  "tris:helper-l-eye": {
+   "offset": 486360,
+   "dtype": "uint32",
+   "count": 420
+  },
+  "tris:helper-r-eye": {
+   "offset": 488040,
+   "dtype": "uint32",
+   "count": 420
+  },
+  "tris:helper-l-eyelashes-1": {
+   "offset": 489720,
+   "dtype": "uint32",
+   "count": 264
+  },
+  "tris:helper-l-eyelashes-2": {
+   "offset": 490776,
+   "dtype": "uint32",
+   "count": 288
+  },
+  "tris:helper-r-eyelashes-1": {
+   "offset": 491928,
+   "dtype": "uint32",
+   "count": 264
+  },
+  "tris:helper-r-eyelashes-2": {
+   "offset": 492984,
+   "dtype": "uint32",
+   "count": 288
+  },
+  "zone:arm_l": {
+   "offset": 494136,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:arm_r": {
+   "offset": 507910,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:upperarm": {
+   "offset": 521684,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:lowerarm": {
+   "offset": 535458,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:upperleg": {
+   "offset": 549232,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:lowerleg": {
+   "offset": 563006,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:foot": {
+   "offset": 576780,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:head": {
+   "offset": 590554,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "zone:neck": {
+   "offset": 604328,
+   "dtype": "uint8",
+   "count": 13774
+  },
+  "morph:weight_min:index": {
+   "offset": 618102,
+   "dtype": "uint16",
+   "count": 4051
+  },
+  "morph:weight_min:delta": {
+   "offset": 626204,
+   "dtype": "int16",
+   "count": 12153
+  },
+  "morph:weight_max:index": {
+   "offset": 650510,
+   "dtype": "uint16",
+   "count": 3355
+  },
+  "morph:weight_max:delta": {
+   "offset": 657220,
+   "dtype": "int16",
+   "count": 10065
+  },
+  "morph:muscle_min:index": {
+   "offset": 677350,
+   "dtype": "uint16",
+   "count": 2757
+  },
+  "morph:muscle_min:delta": {
+   "offset": 682864,
+   "dtype": "int16",
+   "count": 8271
+  },
+  "morph:muscle_max:index": {
+   "offset": 699406,
+   "dtype": "uint16",
+   "count": 3778
+  },
+  "morph:muscle_max:delta": {
+   "offset": 706962,
+   "dtype": "int16",
+   "count": 11334
+  },
+  "morph:height_min:index": {
+   "offset": 729630,
+   "dtype": "uint16",
+   "count": 13774
+  },
+  "morph:height_min:delta": {
+   "offset": 757178,
+   "dtype": "int16",
+   "count": 41322
+  },
+  "morph:height_max:index": {
+   "offset": 839822,
+   "dtype": "uint16",
+   "count": 13774
+  },
+  "morph:height_max:delta": {
+   "offset": 867370,
+   "dtype": "int16",
+   "count": 41322
+  },
+  "morph:proportions:index": {
+   "offset": 950014,
+   "dtype": "uint16",
+   "count": 13760
+  },
+  "morph:proportions:delta": {
+   "offset": 977534,
+   "dtype": "int16",
+   "count": 41280
+  },
+  "morph:cup_min:index": {
+   "offset": 1060094,
+   "dtype": "uint16",
+   "count": 402
+  },
+  "morph:cup_min:delta": {
+   "offset": 1060898,
+   "dtype": "int16",
+   "count": 1206
+  },
+  "morph:cup_max:index": {
+   "offset": 1063310,
+   "dtype": "uint16",
+   "count": 404
+  },
+  "morph:cup_max:delta": {
+   "offset": 1064118,
+   "dtype": "int16",
+   "count": 1212
+  },
+  "morph:hips_min:index": {
+   "offset": 1066542,
+   "dtype": "uint16",
+   "count": 692
+  },
+  "morph:hips_min:delta": {
+   "offset": 1067926,
+   "dtype": "int16",
+   "count": 2076
+  },
+  "morph:hips_max:index": {
+   "offset": 1072078,
+   "dtype": "uint16",
+   "count": 771
+  },
+  "morph:hips_max:delta": {
+   "offset": 1073620,
+   "dtype": "int16",
+   "count": 2313
+  },
+  "morph:waist_min:index": {
+   "offset": 1078246,
+   "dtype": "uint16",
+   "count": 818
+  },
+  "morph:waist_min:delta": {
+   "offset": 1079882,
+   "dtype": "int16",
+   "count": 2454
+  },
+  "morph:waist_max:index": {
+   "offset": 1084790,
+   "dtype": "uint16",
+   "count": 818
+  },
+  "morph:waist_max:delta": {
+   "offset": 1086426,
+   "dtype": "int16",
+   "count": 2454
+  },
+  "morph:tone:index": {
+   "offset": 1091334,
+   "dtype": "uint16",
+   "count": 173
+  },
+  "morph:tone:delta": {
+   "offset": 1091680,
+   "dtype": "int16",
+   "count": 519
+  }
+ },
+ "anchors": {
+  "l-eye": [
+   0.2885,
+   6.7949,
+   1.1148
+  ],
+  "r-eye": [
+   -0.2885,
+   6.7949,
+   1.1148
+  ],
+  "pelvis": [
+   0.0,
+   0.1399,
+   0.235
+  ],
+  "spine-4": [
+   0.0,
+   0.8691,
+   -0.2215
+  ],
+  "spine-3": [
+   0.0,
+   1.5029,
+   -0.0004
+  ],
+  "spine-2": [
+   0.0,
+   2.4139,
+   0.1217
+  ],
+  "spine-1": [
+   0.0,
+   3.951,
+   0.1245
+  ],
+  "l-ankle": [
+   1.6612,
+   -7.5017,
+   0.2972
+  ],
+  "l-knee": [
+   1.354,
+   -3.6938,
+   0.4788
+  ],
+  "l-elbow": [
+   3.1342,
+   2.8297,
+   0.2475
+  ],
+  "l-shoulder": [
+   1.5541,
+   4.559,
+   0.2088
+  ],
+  "l-clavicle": [
+   0.2293,
+   4.7091,
+   0.2135
+  ],
+  "head": [
+   0.0,
+   6.5114,
+   0.4072
+  ],
+  "l-eye-target": [
+   0.2984,
+   6.7934,
+   1.5301
+  ],
+  "r-ankle": [
+   -1.6612,
+   -7.5017,
+   0.2972
+  ],
+  "r-knee": [
+   -1.354,
+   -3.6938,
+   0.4788
+  ],
+  "r-elbow": [
+   -3.1342,
+   2.8297,
+   0.2475
+  ],
+  "r-shoulder": [
+   -1.5541,
+   4.559,
+   0.2088
+  ],
+  "r-clavicle": [
+   -0.2293,
+   4.7091,
+   0.2135
+  ],
+  "r-eye-target": [
+   -0.2984,
+   6.7934,
+   1.5301
+  ],
+  "neck": [
+   0.0,
+   5.394,
+   -0.0117
+  ],
+  "jaw": [
+   0.0,
+   5.9314,
+   1.2289
+  ],
+  "head-2": [
+   0.0,
+   7.8766,
+   0.3485
+  ],
+  "mouth": [
+   0.0,
+   6.4857,
+   0.5629
+  ],
+  "top": [
+   0.0,
+   7.8643,
+   0.4381
+  ],
+  "lips": [
+   0.0,
+   6.2439,
+   1.478
+  ],
+  "nose": [
+   0.0,
+   6.524,
+   1.5897
+  ]
+ },
+ "anchor_vertex": {
+  "l-eye": 7787,
+  "r-eye": 1096,
+  "pelvis": 4250,
+  "spine-4": 4195,
+  "spine-3": 4060,
+  "spine-2": 4016,
+  "spine-1": 1600,
+  "l-ankle": 12943,
+  "l-knee": 11257,
+  "l-elbow": 10038,
+  "l-shoulder": 8057,
+  "l-clavicle": 8197,
+  "head": 692,
+  "l-eye-target": 6947,
+  "r-ankle": 6346,
+  "r-knee": 4639,
+  "r-elbow": 3370,
+  "r-shoulder": 1365,
+  "r-clavicle": 1513,
+  "r-eye-target": 171,
+  "neck": 858,
+  "jaw": 625,
+  "head-2": 881,
+  "mouth": 690,
+  "top": 881,
+  "lips": 466,
+  "nose": 297
+ },
+ "heights_dm": {
+  "base": 16.0542,
+  "height_min": 12.385200000000001,
+  "height_max": 23.280100000000004
+ }
+}

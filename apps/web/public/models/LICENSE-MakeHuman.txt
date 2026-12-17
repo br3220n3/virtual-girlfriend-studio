@@ -1,0 +1,4 @@
+nora-body.bin / nora-body.json sono derivati dagli asset di MakeHuman 1.x
+(base.obj, targets, default_weights.mhw), rilasciati dal MakeHuman team con licenza CC0 1.0.
+https://github.com/makehumancommunity/makehuman  (LICENSE.md, sezione C e D)
+Rigenerabili con tools/nora3d/build.py.
