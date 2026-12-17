@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, type Character } from '../api'
+import LevelSliders from '../components/LevelSliders'
 
 export default function Identity({ character, onChange }: { character: Character; onChange: (c: Character) => void }) {
   const s = character.sheet
@@ -21,6 +22,8 @@ export default function Identity({ character, onChange }: { character: Character
         </h1>
         <p>{s.core}</p>
       </div>
+
+      <LevelSliders character={character} onChange={onChange} />
 
       <div className="cards">
         <div className="card">
@@ -45,7 +48,7 @@ export default function Identity({ character, onChange }: { character: Character
               </li>
             ))}
           </ul>
-          {s.flaws.length > 0 && <p>Difetti: {s.flaws.join('; ')}.</p>}
+          {s.flaws.length > 0 && <p>Difetti: {s.flaws.map((f) => f.name).join('; ')}.</p>}
         </div>
         <div className="card wide">
           <h3>Gusti</h3>

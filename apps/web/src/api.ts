@@ -11,16 +11,17 @@ export type CharacterSheet = {
   education: string
   personal_project: string
   core: string
-  traits: { name: string; how: string; when: string }[]
-  flaws: string[]
+  traits: { name: string; how: string; when: string; level: number }[]
+  flaws: { name: string; level: number }[]
   voice: string[]
   tone_examples: { mood: string; text: string }[]
-  tastes: { area: string; loves: string; dislikes: string }[]
+  tastes: { area: string; loves: string; dislikes: string; level: number }[]
   favorite_topics: string[]
   relationship: string[]
   rules: string[]
 }
 export type Character = { version: number; sheet: CharacterSheet }
+export type Levels = { traits: Record<string, number>; tastes: Record<string, number>; flaws: Record<string, number> }
 export type Conversation = { id: string; title: string; updated_at: string }
 export type Usage = {
   messages_today: number
@@ -64,6 +65,8 @@ export const api = {
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   character: () => request<Character>('/api/character'),
   rename: (name: string) => request<Character>('/api/character/name', { method: 'PATCH', body: JSON.stringify({ name }) }),
+  setLevels: (levels: Levels) =>
+    request<Character>('/api/character/levels', { method: 'PATCH', body: JSON.stringify(levels) }),
   conversations: () => request<Conversation[]>('/api/conversations'),
   newConversation: () => request<Conversation>('/api/conversations', { method: 'POST' }),
   messages: (id: string) => request<Message[]>(`/api/conversations/${id}/messages`),

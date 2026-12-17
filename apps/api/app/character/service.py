@@ -11,6 +11,30 @@ from app.character.schema import CharacterSheet, load_sheet_file
 log = logging.getLogger(__name__)
 
 
+def fill_missing_levels(data: dict) -> dict:
+    """Le schede salvate prima dei livelli non li hanno: prendiamo quelli della scheda predefinita
+    (stesso nome di tratto, area di gusto o difetto), altrimenti resta il valore di default."""
+    default = load_sheet_file()
+    defaults = {
+        "traits": {t.name: t.level for t in default.traits},
+        "tastes": {t.area: t.level for t in default.tastes},
+        "flaws": {f.name: f.level for f in default.flaws},
+    }
+    key = {"traits": "name", "tastes": "area", "flaws": "name"}
+    data = dict(data)
+    for field, by_name in defaults.items():
+        items = []
+        for item in data.get(field) or []:
+            if isinstance(item, str):
+                item = {"name": item}
+            if isinstance(item, dict) and "level" not in item and item.get(key[field]) in by_name:
+                item = {**item, "level": by_name[item[key[field]]]}
+            items.append(item)
+        if field in data:
+            data[field] = items
+    return data
+
+
 async def get_or_create_character(db: AsyncSession, user: User) -> tuple[Character, CharacterSheet]:
     char = await db.scalar(select(Character).where(Character.owner_id == user.id))
     if char is None:
@@ -25,7 +49,7 @@ async def get_or_create_character(db: AsyncSession, user: User) -> tuple[Charact
         )
     )
     try:
-        return char, CharacterSheet.model_validate(version.data)
+        return char, CharacterSheet.model_validate(fill_missing_levels(version.data))
     except ValidationError:
         # Scheda salvata con un formato precedente: la aggiorniamo alla scheda predefinita,
         # mantenendo il nome scelto. La versione vecchia resta nello storico.

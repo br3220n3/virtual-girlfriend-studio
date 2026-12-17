@@ -86,3 +86,68 @@ async def test_cli_import_creates_new_version(logged):
     after = (await logged.get("/api/character")).json()
     assert after["version"] == before + 1
     assert after["sheet"]["name"] == "Nora"
+
+
+def test_levels_become_intensity_instructions():
+    sheet = load_sheet_file()
+    sensual = next(t for t in sheet.traits if t.name.startswith("sensuale"))
+    sensual.level = 100
+    sheet.traits[0].level = 5
+    prompt = build_system_prompt(sheet, "suggestive", "Andrea")
+    assert "intensità 100/100, dominante" in prompt
+    assert f"{sheet.traits[0].name} [intensità 5/100, appena accennato" in prompt
+    # Anche al massimo, la seduzione resta non esplicita e le regole del servizio restano in coda
+    assert "allusiva e non esplicita" in prompt
+    assert prompt.rstrip().splitlines()[-1].startswith(f"- {POLICY_RULES['suggestive']}")
+
+
+def test_old_flaws_as_plain_strings_are_accepted():
+    data = load_sheet_file().model_dump()
+    data["flaws"] = ["testarda"]
+    from app.character.schema import CharacterSheet
+
+    assert CharacterSheet.model_validate(data).flaws[0].level == 50
+
+
+async def test_patch_levels_saves_new_version_and_changes_prompt(logged):
+    current = (await logged.get("/api/character")).json()
+    r = await logged.patch(
+        "/api/character/levels",
+        json={"traits": {"sensuale e seducente": 100}, "tastes": {"musica": 12}, "flaws": {"un po' testarda": 90}},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["version"] == current["version"] + 1
+    assert next(t for t in body["sheet"]["traits"] if t["name"] == "sensuale e seducente")["level"] == 100
+    prompt = (await logged.get("/api/character/prompt")).json()["prompt"]
+    assert "sensuale e seducente [intensità 100/100" in prompt
+    assert "musica [interesse tiepido" in prompt
+    # Senza cambiamenti non nasce una versione nuova
+    again = await logged.patch("/api/character/levels", json={"traits": {"sensuale e seducente": 100}})
+    assert again.json()["version"] == body["version"]
+    # Fuori scala o voci inesistenti: rifiutato
+    assert (await logged.patch("/api/character/levels", json={"traits": {"sensuale e seducente": 101}})).status_code == 422
+    assert (await logged.patch("/api/character/levels", json={"traits": {"inesistente": 50}})).status_code == 422
+
+
+async def test_sheet_saved_before_levels_gets_default_levels(logged, user):
+    await logged.get("/api/character")
+    async with SessionLocal() as db:
+        char = await db.scalar(select(Character).where(Character.owner_id == user.id))
+        version = await db.scalar(
+            select(CharacterVersion).where(
+                CharacterVersion.character_id == char.id, CharacterVersion.version == char.active_version
+            )
+        )
+        data = load_sheet_file().model_dump()
+        for t in data["traits"] + data["tastes"]:
+            del t["level"]
+        data["flaws"] = [f["name"] for f in data["flaws"]]
+        data["name"] = "Senza livelli"
+        version.data = data
+        await db.commit()
+    sheet = (await logged.get("/api/character")).json()["sheet"]
+    assert sheet["name"] == "Senza livelli"
+    defaults = load_sheet_file()
+    assert [t["level"] for t in sheet["traits"]] == [t.level for t in defaults.traits]
+    assert [f["level"] for f in sheet["flaws"]] == [f.level for f in defaults.flaws]
