@@ -16,6 +16,7 @@ from app.character.service import get_or_create_character
 from app.conversation.models import Conversation, Message
 from app.core.config import get_settings
 from app.core.db import SessionLocal, get_db, utcnow
+from app.images.service import PHOTO_RULES, ImageError, PhotoTagFilter, check_scene, generate_image, requested_scene
 from app.memory import service as memory
 from app.providers.base import ChatMessage, ChatUsage, ProviderError
 from app.providers.registry import estimate_cost, get_chat_provider
@@ -37,10 +38,28 @@ class MessageOut(BaseModel):
     content: str
     created_at: datetime
     model_id: str | None = None
+    image_url: str | None = None
 
 
 class MessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
+
+
+def _message_out(m: Message) -> MessageOut:
+    return MessageOut(
+        id=m.id,
+        role=m.role,
+        content=m.content,
+        created_at=m.created_at,
+        model_id=m.model_id,
+        image_url=f"/api/images/{m.image_name}" if m.image_name else None,
+    )
+
+
+def _for_model(m: Message) -> ChatMessage:
+    """Nella cronologia le foto già mandate compaiono col loro tag: il modello sa cosa ha mostrato."""
+    text = f"{m.content}\n[FOTO: {m.image_scene}]" if m.image_name and m.image_scene else m.content
+    return ChatMessage(m.role, text)  # type: ignore[arg-type]
 
 
 async def _own_conversation(db: AsyncSession, user: User, conversation_id: uuid.UUID) -> Conversation:
@@ -79,7 +98,7 @@ async def list_messages(
     rows = await db.scalars(
         select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at)
     )
-    return [MessageOut(id=m.id, role=m.role, content=m.content, created_at=m.created_at, model_id=m.model_id) for m in rows]
+    return [_message_out(m) for m in rows]
 
 
 def _sse(event: str, data: dict) -> str:
@@ -95,7 +114,8 @@ async def send_message(
 ):
     """Salva il messaggio e restituisce la risposta in streaming (Server-Sent Events).
 
-    Eventi: `user` (messaggio salvato), `token` (pezzo di risposta), `done` (risposta salvata), `error`.
+    Eventi: `user` (messaggio salvato), `token` (pezzo di risposta), `photo` (sta creando una foto),
+    `done` (risposta salvata), `error`.
     """
     conv = await _own_conversation(db, user, conversation_id)
     char, sheet = await get_or_create_character(db, user)
@@ -124,9 +144,11 @@ async def send_message(
     remembered = memory.format_for_prompt(
         await memory.memories_for_prompt(db, user, body.content.strip()), user.display_name
     )
-    prompt = [ChatMessage("system", build_system_prompt(sheet, provider.info.content_policy, user.display_name, remembered))]
-    prompt += [ChatMessage(m.role, m.content) for m in history]  # type: ignore[arg-type]
-    user_out = MessageOut(id=user_msg.id, role="user", content=user_msg.content, created_at=user_msg.created_at)
+    system = build_system_prompt(sheet, provider.info.content_policy, user.display_name, remembered)
+    prompt = [ChatMessage("system", f"{system}\n\n{PHOTO_RULES}")]
+    prompt += [_for_model(m) for m in history]
+    user_out = _message_out(user_msg)
+    user_text = user_msg.content
     char_version = char.active_version
     user_id, memory_on, extract_every, char_name = user.id, user.memory_enabled, get_settings().memory_extract_every, sheet.name
 
@@ -134,10 +156,15 @@ async def send_message(
         yield _sse("user", user_out.model_dump())
         usage = ChatUsage()
         parts: list[str] = []
+        tag = PhotoTagFilter()
         try:
             async for chunk in provider.stream(prompt, usage):
-                parts.append(chunk)
-                yield _sse("token", {"text": chunk})
+                if text := tag.feed(chunk):
+                    parts.append(text)
+                    yield _sse("token", {"text": text})
+            if text := tag.finish():
+                parts.append(text)
+                yield _sse("token", {"text": text})
         except ProviderError as exc:
             yield _sse("error", {"message": str(exc)})
             return
@@ -146,12 +173,16 @@ async def send_message(
             yield _sse("error", {"message": "Il modello non ha risposto. Riprova tra poco."})
             return
 
+        scene = tag.scene or requested_scene(user_text)
+        content = "".join(parts).strip() or ("Ecco la foto." if scene else "")
+        photo_error = ""
+
         # La sessione della richiesta potrebbe essere già chiusa: ne apriamo una dedicata.
         async with SessionLocal() as s:
             reply = Message(
                 conversation_id=conversation_id,
                 role="assistant",
-                content="".join(parts).strip(),
+                content=content,
                 model_id=provider.info.id,
                 input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens,
@@ -159,15 +190,28 @@ async def send_message(
                 character_version=char_version,
             )
             s.add(reply)
+            # Il testo si salva subito: se la foto fallisce o la pagina si chiude, la risposta resta
             await s.commit()
-            out = MessageOut(
-                id=reply.id, role="assistant", content=reply.content, created_at=reply.created_at, model_id=reply.model_id
-            )
+            if scene:
+                yield _sse("photo", {"status": "creating"})
+                try:
+                    check_scene(user_text)
+                    reply.image_name = (await generate_image(sheet, scene)).name
+                    reply.image_scene = scene
+                    await s.commit()
+                except ImageError as exc:
+                    photo_error = str(exc)
+                except Exception:
+                    log.exception("Foto in chat non riuscita")
+                    photo_error = "La foto non è riuscita. Riprova tra poco."
+            out = _message_out(reply)
             # Ogni N messaggi dell'utente, i ricordi si aggiornano in sottofondo
             fresh = await s.get(Conversation, conversation_id)
             if memory_on and extract_every > 0 and fresh and await memory.pending_user_messages(s, fresh) >= extract_every:
                 memory.schedule_extraction(user_id, conversation_id, char_name)
         yield _sse("done", out.model_dump())
+        if photo_error:
+            yield _sse("error", {"message": photo_error})
 
     return StreamingResponse(
         events(),

@@ -6,6 +6,7 @@ export default function Chat({ user, character }: { user: User; character: Chara
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [streaming, setStreaming] = useState<string | null>(null)
+  const [shooting, setShooting] = useState(false)
   const [error, setError] = useState('')
   const bottom = useRef<HTMLDivElement>(null)
   const name = character.sheet.name
@@ -30,7 +31,7 @@ export default function Chat({ user, character }: { user: User; character: Chara
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, streaming])
+  }, [messages, streaming, shooting])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -39,9 +40,11 @@ export default function Chat({ user, character }: { user: User; character: Chara
     setDraft('')
     setError('')
     setStreaming('')
+    setShooting(false)
     await sendMessage(conversation.id, text, {
       onUser: (m) => setMessages((prev) => [...prev, m]),
       onToken: (t) => setStreaming((prev) => (prev ?? '') + t),
+      onPhoto: () => setShooting(true),
       onDone: (m) => {
         setMessages((prev) => [...prev, m])
         setStreaming(null)
@@ -76,11 +79,16 @@ export default function Chat({ user, character }: { user: User; character: Chara
             <div key={m.id} className={m.role === 'user' ? 'msg me' : 'msg'}>
               <div className="meta">{m.role === 'user' ? user.display_name : name}</div>
               {m.content}
+              {m.image_url && (
+                <a className="photo" href={m.image_url} target="_blank" rel="noreferrer">
+                  <img src={m.image_url} alt={`Foto di ${name}`} onLoad={() => bottom.current?.scrollIntoView()} />
+                </a>
+              )}
             </div>
           ))}
           {streaming !== null && (
             <div className="msg">
-              <div className="meta">{name} · sta scrivendo…</div>
+              <div className="meta">{name} · {shooting ? 'sta scattando la foto…' : 'sta scrivendo…'}</div>
               {streaming || '…'}
             </div>
           )}

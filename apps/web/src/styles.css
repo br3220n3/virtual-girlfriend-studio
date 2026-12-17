@@ -54,6 +54,8 @@ button, input, select, textarea { font: inherit; }
 .welcome p { margin: 0; color: #c5bdc8; }
 .chat { display: flex; flex-direction: column; gap: 12px; }
 .msg { max-width: 78%; padding: 12px 15px; border-radius: 15px; background: #282b36; color: #eee; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg .photo { display: block; margin-top: 8px; }
+.msg .photo img { display: block; width: 100%; max-width: 320px; border-radius: 10px; }
 .msg.me { align-self: flex-end; background: #75465e; }
 .meta { font-size: 10px; color: #c6b8c2; margin-bottom: 4px; }
 .composer { border-top: 1px solid var(--line); padding: 15px; display: flex; gap: 9px; }

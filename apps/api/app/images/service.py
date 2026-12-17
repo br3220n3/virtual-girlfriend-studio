@@ -1,0 +1,158 @@
+"""Creazione delle foto di Nora, usata sia dalla Galleria sia dalla chat.
+
+In chat è il modello a decidere: quando gli chiedono una foto chiude la risposta con [FOTO: scena].
+Il tag non si mostra mai: PhotoTagFilter lo toglie dallo streaming e ne ricava la scena.
+"""
+import re
+import uuid
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from app.character.schema import DEFAULT_SHEET_FILE, CharacterSheet, VisualIdentity, load_sheet_file
+from app.core.config import get_settings
+from app.providers.base import ProviderError
+from app.providers.images import ImageRequest
+from app.providers.registry import get_image_provider
+
+CHARACTERS_DIR = DEFAULT_SHEET_FILE.parent
+SIZES = {"portrait": (768, 1024), "square": (1024, 1024), "landscape": (1024, 768)}
+MAX_SCENE = 600
+
+# Le scene esplicite non si generano: i provider commerciali non le consentono (content_policy).
+_BLOCKED = re.compile(
+    r"\b(nud[aoei]|naked|nude|nudity|topless|sex|sesso|porn\w*|erotic\w*|eroti[ck]\w*|nipples?|capezzol\w*|"
+    r"genital\w*|lingerie|intimo|seminud\w*|senza vestiti|svestit\w*)\b",
+    re.IGNORECASE,
+)
+
+PHOTO_RULES = (
+    "## Foto\n"
+    "Puoi mandare foto tue in questa chat. Quando ti chiedono una foto, un selfie o un'immagine (o di rifarne una), "
+    "scrivi una o due frasi e chiudi il messaggio con una riga in questo formato esatto:\n"
+    "[FOTO: descrizione in inglese della scena: dove sei, cosa fai, cosa indossi, che luce c'è]\n"
+    "La foto la allega l'app: non dire mai che non puoi mandarla o che non hai una fotocamera, anche se l'hai detto "
+    "prima. Sei sempre vestita e la scena non è mai esplicita. Se non ti chiedono una foto, non usare il formato."
+)
+
+# Richiesta inequivocabile: serve quando il modello si dimentica il tag
+_REQUEST = re.compile(
+    r"^\W*(?:(?:una|un|altra|un'altra|nuova)\s+)*(?:foto|selfie|fotografia)\b(?!\s+(?:è|e'|era|sono|erano)\b)"
+    r"|\b(?:manda(?:mi|mela|rmi)?|invia(?:mi|rmi)?|fa(?:mmi|tti|rmi)|mostra(?:mi|rmi)?|scatta(?:mi|ti)?|voglio|vorrei)\s+"
+    r"(?:(?:vedere|subito|anche|ancora|ora|adesso|una|un|la|tua|altra|un'altra|nuova|bella)\s+)*"
+    r"(?:foto|selfie|fotografia)\b",
+    re.IGNORECASE,
+)
+
+
+class ImageError(Exception):
+    """Errore già scritto per l'utente, con lo stato HTTP corrispondente."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+def build_prompt(identity: VisualIdentity, scene: str, n_refs: int) -> str:
+    parts = []
+    if n_refs:
+        parts.append("The woman in the reference image" + ("s" if n_refs > 1 else "") + ", same face and same identity")
+    parts += [identity.prompt.strip(), f"Scene: {scene.strip()}"]
+    if identity.style:
+        parts.append(identity.style.strip())
+    return ". ".join(parts)
+
+
+def load_references(identity: VisualIdentity, limit: int) -> list[bytes]:
+    refs = []
+    for rel in identity.reference_images[:limit]:
+        p = (CHARACTERS_DIR / rel).resolve()
+        if CHARACTERS_DIR.resolve() in p.parents and p.is_file():
+            refs.append(p.read_bytes())
+    return refs
+
+
+def images_dir() -> Path:
+    d = get_settings().images_dir
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def check_scene(text: str) -> None:
+    if _BLOCKED.search(text):
+        raise ImageError(422, "Le immagini restano non esplicite: prova con un'altra scena.")
+
+
+async def generate_image(sheet: CharacterSheet, scene: str, orientation: str = "portrait") -> Path:
+    """Genera e salva una foto. Solleva ImageError con un messaggio adatto all'utente."""
+    check_scene(scene)
+    s = get_settings()
+    now = datetime.now(ZoneInfo(s.timezone))
+    if s.daily_image_limit and sum(1 for _ in images_dir().glob(f"{now:%Y%m%d}-*")) >= s.daily_image_limit:
+        raise ImageError(429, f"Hai raggiunto il limite di {s.daily_image_limit} immagini per oggi.")
+
+    # Le schede salvate prima della Fase 6 non hanno l'identità visiva: si usa quella predefinita
+    identity = sheet.visual_identity or load_sheet_file().visual_identity
+    if identity is None:
+        raise ImageError(409, "La scheda non ha un'identità visiva (visual_identity).")
+
+    provider = get_image_provider()
+    refs = load_references(identity, provider.info.max_references)
+    w, h = SIZES[orientation]
+    try:
+        data = await provider.generate(ImageRequest(build_prompt(identity, scene, len(refs)), w, h, refs))
+    except ProviderError as e:
+        raise ImageError(502, str(e)) from e
+
+    ext = "png" if data[:4] == b"\x89PNG" else "jpg"
+    path = images_dir() / f"{now:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.{ext}"
+    path.write_bytes(data)
+    return path
+
+
+def requested_scene(user_text: str) -> str | None:
+    """La scena da usare se l'utente ha chiesto chiaramente una foto ma il modello non ha messo il tag."""
+    return user_text.strip()[:MAX_SCENE] if _REQUEST.search(user_text) else None
+
+
+class PhotoTagFilter:
+    """Toglie [FOTO: ...] dal testo in streaming, anche quando il tag arriva spezzato in più pezzi."""
+
+    OPEN = "[foto:"
+
+    def __init__(self) -> None:
+        self.scene: str | None = None
+        self._held = ""
+
+    def feed(self, chunk: str) -> str:
+        self._held += chunk
+        out = ""
+        while self._held:
+            start = self._held.find("[")
+            if start < 0:
+                out, self._held = out + self._held, ""
+                break
+            out, self._held = out + self._held[:start], self._held[start:]
+            head = self._held[: len(self.OPEN)].lower()
+            if not self.OPEN.startswith(head):
+                out, self._held = out + "[", self._held[1:]
+                continue
+            end = self._held.find("]")
+            if len(head) < len(self.OPEN) or end < 0:
+                break  # tag forse incompleto: si aspetta il pezzo successivo
+            self._take(self._held[len(self.OPEN) : end])
+            self._held = self._held[end + 1 :]
+        return out
+
+    def finish(self) -> str:
+        """Fine dello streaming: un tag rimasto aperto vale lo stesso, un semplice "[" torna testo."""
+        held, self._held = self._held, ""
+        if held.lower().startswith(self.OPEN):
+            self._take(held[len(self.OPEN) :])
+            return ""
+        return held
+
+    def _take(self, scene: str) -> None:
+        scene = scene.strip()[:MAX_SCENE]
+        if self.scene is None and scene:
+            self.scene = scene
