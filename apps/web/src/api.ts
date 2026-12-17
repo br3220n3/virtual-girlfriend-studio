@@ -19,7 +19,24 @@ export type CharacterSheet = {
   favorite_topics: string[]
   relationship: string[]
   rules: string[]
+  look?: Look | null
 }
+export type Look = {
+  hair_color: string
+  hair_length: number
+  hair_wave: number
+  bangs: boolean
+  eye_color: string
+  skin_tone: string
+  freckles: number
+  height: number
+  build: number
+  makeup: 'nessuno' | 'naturale' | 'glam'
+  lip_color: string
+  outfit: 'abito' | 'casual' | 'sportivo'
+  outfit_color: string
+}
+export type LookCatalog = Record<string, Record<string, { hex: string; it: string; en: string }>>
 export type Character = { version: number; sheet: CharacterSheet }
 export type Levels = { traits: Record<string, number>; tastes: Record<string, number>; flaws: Record<string, number> }
 export type Conversation = { id: string; title: string; updated_at: string }
@@ -97,6 +114,8 @@ export const api = {
   rename: (name: string) => request<Character>('/api/character/name', { method: 'PATCH', body: JSON.stringify({ name }) }),
   setLevels: (levels: Levels) =>
     request<Character>('/api/character/levels', { method: 'PATCH', body: JSON.stringify(levels) }),
+  look: () => request<{ look: Look; catalog: LookCatalog }>('/api/character/look'),
+  setLook: (look: Look) => request<Character>('/api/character/look', { method: 'PUT', body: JSON.stringify(look) }),
   conversations: () => request<Conversation[]>('/api/conversations'),
   newConversation: () => request<Conversation>('/api/conversations', { method: 'POST' }),
   messages: (id: string) => request<Message[]>(`/api/conversations/${id}/messages`),
