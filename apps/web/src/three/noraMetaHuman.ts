@@ -1,5 +1,5 @@
 // Nora MetaHuman: modello fisso fatto in Unreal (MetaHuman Creator) e alleggerito in Blender.
-// Come si rigenera: tools/nora-metahuman/README.md. Il file è statico, i cursori non lo deformano.
+// Come si rigenera: tools/nora-metahuman/README.md (sopracciglia dipinte e colore capelli: ritocchi_glb.py). Il file è statico, i cursori non lo deformano.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { NoraModel } from './noraModel'
@@ -19,23 +19,19 @@ export function buildMetaHuman(scene: THREE.Group): NoraModel {
   const nora = scene.clone(true)
   nora.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return
+    // Ombra solo sulla pedana: l'auto-ombra delle schede dei capelli sporca il viso
     o.castShadow = true
+    o.receiveShadow = false
     const mats = Array.isArray(o.material) ? o.material : [o.material]
     mats.forEach((m: THREE.MeshStandardMaterial) => {
       m.side = THREE.DoubleSide
       if (m.name.includes('Capelli')) {
         // Ciocche a schede: il ritaglio dalla trasparenza evita i problemi di ordinamento
         m.transparent = false
-        m.alphaTest = 0.35
+        m.alphaTest = 0.15
         m.alphaToCoverage = true
       }
       if (m.name.includes('Occhio')) m.roughness = 0.08
-      if (m.name.includes('Sopracciglia')) {
-        // Le schede delle sopracciglia sono a tinta unita: semitrasparenti si fondono con la pelle
-        m.transparent = true
-        m.opacity = 0.45
-        m.depthWrite = false
-      }
     })
   })
   // Piedi a terra, centrata
