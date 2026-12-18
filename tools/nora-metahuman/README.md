@@ -22,3 +22,16 @@ Il file `apps/web/public/models/nora-metahuman.glb` nasce così (PC con Unreal 5
 
 Risultato attuale: circa 63 mila triangoli, 3,3 MB. È un modello fisso (posa ad A, senza animazioni).
 Licenza: dal MetaHuman 5.6 i MetaHuman si possono usare anche fuori da Unreal (licenza MetaHuman di Epic).
+
+## Ritocchi sul GLB (senza Blender)
+
+Le schede delle sopracciglia a tinta unita sembravano blocchi arancioni: ora le sopracciglia sono dipinte nella
+texture del viso e la mesh delle schede è tolta. I capelli prendono il colore del cuoio capelluto dipinto, così
+non si vede lo stacco tra "calotta" e ciocche.
+
+```
+python ritocchi_glb_sopracciglia.py nora.glb tmp.glb
+python ritocchi_glb_capelli.py tmp.glb nora-metahuman.glb
+```
+
+(servono `pygltflib`, `scipy`, `pillow`, `numpy`)

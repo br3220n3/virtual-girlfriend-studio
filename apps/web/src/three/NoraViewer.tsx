@@ -24,7 +24,8 @@ type Scene = {
   camera: THREE.PerspectiveCamera
   controls: OrbitControls
   model: NoraModel | null
-  goal: { target: THREE.Vector3; dist: number } | null
+  goal: { target: THREE.Vector3; dist: number; level?: boolean } | null
+  camLight: THREE.DirectionalLight
 }
 
 /** Visualizzatore: si gira col dito o col mouse, gira da solo finché non lo tocchi, sbatte le palpebre. */
@@ -88,6 +89,12 @@ export default function NoraViewer({ shape, colors, view, mode = 'cursori' }: { 
     ring.position.y = 0.001
     scene.add(ring)
 
+    // Luce morbida dal punto di vista: accesa solo per la MetaHuman, che ha occhi più incavati
+    const camLight = new THREE.DirectionalLight('#fff1e6', 0)
+    camLight.position.set(0, 0.3, 1)
+    camera.add(camLight)
+    scene.add(camera)
+
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.enablePan = false
@@ -112,7 +119,7 @@ export default function NoraViewer({ shape, colors, view, mode = 'cursori' }: { 
     ro.observe(el)
     resize()
 
-    s.current = { renderer, scene, camera, controls, model: null, goal: null }
+    s.current = { renderer, scene, camera, controls, model: null, goal: null, camLight }
     const clock = new THREE.Clock()
     let nextBlink = 2
     renderer.setAnimationLoop(() => {
@@ -123,8 +130,10 @@ export default function NoraViewer({ shape, colors, view, mode = 'cursori' }: { 
         controls.target.lerp(st.goal.target, 0.12)
         const offset = camera.position.clone().sub(controls.target)
         offset.setLength(THREE.MathUtils.lerp(offset.length(), st.goal.dist, 0.12))
+        // Sul viso la camera va all'altezza degli occhi, non dal basso
+        if (st.goal.level) offset.y = THREE.MathUtils.lerp(offset.y, offset.length() * 0.05, 0.12)
         camera.position.copy(controls.target).add(offset)
-        if (controls.target.distanceTo(st.goal.target) < 0.002 && Math.abs(offset.length() - st.goal.dist) < 0.002) st.goal = null
+        if (controls.target.distanceTo(st.goal.target) < 0.002 && Math.abs(offset.length() - st.goal.dist) < 0.002 && (!st.goal.level || Math.abs(offset.y - offset.length() * 0.05) < 0.005)) st.goal = null
       }
       if (st.model && st.model.eyes.length) {
         // Battito di ciglia (solo statuina)
@@ -165,7 +174,8 @@ export default function NoraViewer({ shape, colors, view, mode = 'cursori' }: { 
     const st = s.current
     if (!st) return
     const v = (useMeta ? META_VIEWS : VIEWS)[view]
-    st.goal = { target: new THREE.Vector3(...v.target), dist: v.dist }
+    st.goal = { target: new THREE.Vector3(...v.target), dist: v.dist, level: useMeta && view === 'viso' }
+    st.camLight.intensity = useMeta ? 1.2 : 0
   }, [view, useMeta])
 
   return (
