@@ -5,7 +5,8 @@
 .DESCRIPTION
   1. Avvia Docker Desktop se è spento.
   2. Scarica le novità da GitHub (git pull, solo avanti veloce: non tocca le tue modifiche).
-  3. Ricostruisce e riavvia i container (docker compose up -d --build).
+  3. Ricostruisce e riavvia i container (docker compose up -d --build); se le librerie web
+     sono cambiate riavvia anche il container web, che le reinstalla.
   4. Aspetta che API e pagina web rispondano.
   5. Apre il browser.
   Tutto finisce anche in logs\aggiorna.log.
@@ -137,6 +138,21 @@ Scrivi 'Ricostruisco e riavvio i container (la prima volta ci vuole qualche minu
 if ((Esegui docker @('compose', 'up', '-d', '--build', '--remove-orphans')) -ne 0) {
     Scrivi 'docker compose non riuscito (vedi sopra o logs\aggiorna.log).' 'Red'
     Fine 1
+}
+
+# Il container web installa le librerie (npm ci) solo quando parte: se package-lock.json è cambiato
+# va riavviato, altrimenti la pagina cerca librerie nuove che non ha (es. "Failed to resolve import").
+$lock = Join-Path $Radice 'apps\web\package-lock.json'
+$timbro = Join-Path $CartellaLog 'web-dipendenze.hash'
+$hashLock = (Get-FileHash $lock -Algorithm SHA256).Hash
+$hashPrima = if (Test-Path $timbro) { (Get-Content $timbro -Raw).Trim() } else { '' }
+if ($hashLock -ne $hashPrima) {
+    Scrivi 'Librerie della pagina web cambiate: riavvio il container web per installarle...' 'Cyan'
+    if ((Esegui docker @('compose', 'restart', 'web')) -ne 0) {
+        Scrivi 'Riavvio del container web non riuscito (vedi sopra).' 'Red'
+        Fine 1
+    }
+    Set-Content -Path $timbro -Value $hashLock -Encoding ASCII
 }
 
 # --- 4. Attesa -------------------------------------------------------------------
