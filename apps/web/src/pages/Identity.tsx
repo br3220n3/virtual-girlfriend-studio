@@ -1,8 +1,17 @@
 import { useState } from 'react'
 import { api, type Character } from '../api'
 import LevelSliders from '../components/LevelSliders'
+import PersonalityEditor from '../components/PersonalityEditor'
 
-export default function Identity({ character, onChange }: { character: Character; onChange: (c: Character) => void }) {
+export default function Identity({
+  character,
+  onChange,
+  onOpenMemories,
+}: {
+  character: Character
+  onChange: (c: Character) => void
+  onOpenMemories?: () => void
+}) {
   const s = character.sheet
   const a = s.appearance
   const [name, setName] = useState(s.name)
@@ -24,6 +33,7 @@ export default function Identity({ character, onChange }: { character: Character
       </div>
 
       <LevelSliders character={character} onChange={onChange} />
+      <PersonalityEditor character={character} onChange={onChange} onOpenMemories={onOpenMemories} />
 
       <div className="cards">
         <div className="card">
@@ -50,6 +60,26 @@ export default function Identity({ character, onChange }: { character: Character
           </ul>
           {s.flaws.length > 0 && <p>Difetti: {s.flaws.map((f) => f.name).join('; ')}.</p>}
         </div>
+        {s.behaviors?.length > 0 && (
+          <div className="card wide">
+            <h3>Abitudini e comportamenti</h3>
+            <ul>
+              {s.behaviors.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {s.backstory?.length > 0 && (
+          <div className="card wide">
+            <h3>Ricordi della sua vita</h3>
+            <ul>
+              {s.backstory.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="card wide">
           <h3>Gusti</h3>
           <ul>
@@ -78,7 +108,7 @@ export default function Identity({ character, onChange }: { character: Character
       </button>
       {saved && <p className="muted">{saved}</p>}
       <p className="disclaimer">
-        Il resto della scheda si modifica nel file apps/api/characters/nora.yaml (vedi README). Ogni modifica crea una
+        Carattere, difetti, abitudini e ricordi di lei si modificano qui sopra con «Personalizza»; il resto della scheda nel file apps/api/characters/nora.yaml (vedi README). Ogni modifica crea una
         nuova versione: chat e ricordi restano intatti.
       </p>
     </section>

@@ -6,7 +6,7 @@ from app.auth.models import User
 from app.auth.service import current_user
 from app.character.look import CATALOG, Look, apply_look, describe_changes
 from app.character.prompt import build_system_prompt
-from app.character.schema import CharacterSheet
+from app.character.schema import CharacterSheet, Flaw, Trait
 from app.character.service import get_or_create_character, save_new_version
 from app.core.db import get_db
 from app.providers.registry import get_chat_provider
@@ -74,6 +74,46 @@ async def set_levels(body: LevelsIn, user: User = Depends(current_user), db: Asy
                 item.level = wanted[name]
     if changed:
         await save_new_version(db, char, sheet, "livelli: " + ", ".join(changed))
+    return CharacterOut(version=char.active_version, sheet=sheet)
+
+
+def _clean_lines(lines: list[str]) -> list[str]:
+    out: list[str] = []
+    for line in lines:
+        text = " ".join(line.split())
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+class PersonalityIn(BaseModel):
+    """Tratti, difetti, abitudini e ricordi di lei scritti a mano: sostituiscono le liste attuali."""
+
+    traits: list[Trait] = Field(min_length=1, max_length=30)
+    flaws: list[Flaw] = Field(default=[], max_length=30)
+    behaviors: list[str] = Field(default=[], max_length=40)
+    backstory: list[str] = Field(default=[], max_length=60)
+
+
+@router.put("/personality", response_model=CharacterOut)
+async def set_personality(body: PersonalityIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Salva in una nuova versione della scheda il carattere modificato a mano dalla pagina Identità."""
+    char, sheet = await get_or_create_character(db, user)
+    traits = []
+    for t in body.traits:
+        name, how, when = (" ".join(x.split()) for x in (t.name, t.how, t.when))
+        if not name or not how:
+            raise HTTPException(422, "Ogni tratto ha bisogno di un nome e di come si manifesta")
+        traits.append(Trait(name=name[:60], how=how[:400], when=(when or "in generale")[:200], level=t.level))
+    flaws = [Flaw(name=" ".join(f.name.split())[:200], level=f.level) for f in body.flaws if f.name.strip()]
+    for label, names in (("tratti", [t.name for t in traits]), ("difetti", [f.name for f in flaws])):
+        if len(set(n.lower() for n in names)) != len(names):
+            raise HTTPException(422, f"Ci sono due {label} con lo stesso nome")
+    behaviors = [b[:300] for b in _clean_lines(body.behaviors)]
+    backstory = [b[:500] for b in _clean_lines(body.backstory)]
+    if (traits, flaws, behaviors, backstory) != (sheet.traits, sheet.flaws, sheet.behaviors, sheet.backstory):
+        sheet.traits, sheet.flaws, sheet.behaviors, sheet.backstory = traits, flaws, behaviors, backstory
+        await save_new_version(db, char, sheet, "carattere modificato a mano")
     return CharacterOut(version=char.active_version, sheet=sheet)
 
 

@@ -240,3 +240,21 @@ button, input, select, textarea { font: inherit; }
 .field .check input, .field .time-row input[type='checkbox'] { padding: 0; width: auto; }
 .tabs { overflow-x: auto; }
 .tabs button { white-space: nowrap; }
+
+/* Personalizza a mano (Identità) */
+.pe-closed { margin: 6px 0 18px; }
+.pe { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 6px 0 18px; }
+.pe h3 { margin: 0 0 6px; font-size: 16px; }
+.pe .link { font-size: 13px; }
+.pe-block { margin-top: 18px; }
+.pe-block h4 { margin: 0 0 2px; font-size: 14px; }
+.pe-block > .muted { margin: 0 0 8px; }
+.pe input, .pe textarea { width: 100%; box-sizing: border-box; background: #11131a; border: 1px solid var(--line); border-radius: 10px; color: white; padding: 9px 11px; font: inherit; font-size: 14px; resize: vertical; }
+.pe-trait { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+.pe-trait-head, .pe-lines li, .pe-add { display: flex; gap: 8px; align-items: flex-start; }
+.pe-trait-head input { font-weight: 600; }
+.pe-lines { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.pe-add .action { flex-shrink: 0; margin: 0; }
+.pe-remove { flex-shrink: 0; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; }
+.pe-remove:hover:not(:disabled) { color: #ffb4b4; border-color: #ffb4b4; }
+.pe-remove:disabled { opacity: .35; cursor: default; }

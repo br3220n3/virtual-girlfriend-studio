@@ -18,6 +18,8 @@ export type CharacterSheet = {
   tastes: { area: string; loves: string; dislikes: string; level: number }[]
   favorite_topics: string[]
   relationship: string[]
+  behaviors: string[]
+  backstory: string[]
   rules: string[]
   look?: Look | null
 }
@@ -43,6 +45,7 @@ export type Look = {
 export type LookCatalog = Record<string, Record<string, { hex: string; it: string; en: string }>>
 export type Character = { version: number; sheet: CharacterSheet }
 export type Levels = { traits: Record<string, number>; tastes: Record<string, number>; flaws: Record<string, number> }
+export type Personality = Pick<CharacterSheet, 'traits' | 'flaws' | 'behaviors' | 'backstory'>
 export type Conversation = { id: string; title: string; updated_at: string }
 export type Usage = {
   messages_today: number
@@ -143,6 +146,8 @@ export const api = {
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   character: () => request<Character>('/api/character'),
   rename: (name: string) => request<Character>('/api/character/name', { method: 'PATCH', body: JSON.stringify({ name }) }),
+  setPersonality: (p: Personality) =>
+    request<Character>('/api/character/personality', { method: 'PUT', body: JSON.stringify(p) }),
   setLevels: (levels: Levels) =>
     request<Character>('/api/character/levels', { method: 'PATCH', body: JSON.stringify(levels) }),
   look: () => request<{ look: Look; catalog: LookCatalog }>('/api/character/look'),

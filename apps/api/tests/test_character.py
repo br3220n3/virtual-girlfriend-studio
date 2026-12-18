@@ -151,3 +151,54 @@ async def test_sheet_saved_before_levels_gets_default_levels(logged, user):
     defaults = load_sheet_file()
     assert [t["level"] for t in sheet["traits"]] == [t.level for t in defaults.traits]
     assert [f["level"] for f in sheet["flaws"]] == [f.level for f in defaults.flaws]
+
+
+async def test_personality_written_by_hand_goes_into_prompt(logged):
+    current = (await logged.get("/api/character")).json()
+    sheet = current["sheet"]
+    traits = sheet["traits"] + [{"name": "romantica  e  nostalgica", "how": "conserva i biglietti dei concerti", "when": "", "level": 70}]
+    body = {
+        "traits": traits,
+        "flaws": sheet["flaws"][1:],
+        "behaviors": ["Ti dà il buongiorno con un emoji di caffè", "  ", "Ti dà il buongiorno con un emoji di caffè"],
+        "backstory": ["A 12 anni ha vinto una gara di poesia a Bologna"],
+    }
+    r = await logged.put("/api/character/personality", json=body)
+    assert r.status_code == 200
+    saved = r.json()
+    assert saved["version"] == current["version"] + 1
+    new_trait = saved["sheet"]["traits"][-1]
+    assert new_trait["name"] == "romantica e nostalgica" and new_trait["when"] == "in generale"
+    assert saved["sheet"]["behaviors"] == ["Ti dà il buongiorno con un emoji di caffè"]
+    assert len(saved["sheet"]["flaws"]) == len(sheet["flaws"]) - 1
+    # I nuovi tratti hanno subito il loro cursore
+    lv = await logged.patch("/api/character/levels", json={"traits": {"romantica e nostalgica": 20}})
+    assert lv.status_code == 200
+    prompt = (await logged.get("/api/character/prompt")).json()["prompt"]
+    assert "romantica e nostalgica [intensità 20/100" in prompt
+    assert "Abitudini e modi di fare:\n- Ti dà il buongiorno" in prompt
+    assert "## Ricordi della tua vita" in prompt and "gara di poesia" in prompt
+    # Stessa roba: nessuna versione nuova
+    same = await logged.put("/api/character/personality", json={**body, "traits": lv.json()["sheet"]["traits"]})
+    assert same.json()["version"] == lv.json()["version"]
+    # Nomi doppi o tratti vuoti: rifiutati
+    dup = {**body, "traits": traits + [traits[-1]]}
+    assert (await logged.put("/api/character/personality", json=dup)).status_code == 422
+    empty = {**body, "traits": [{"name": " ", "how": "x", "when": "y"}]}
+    assert (await logged.put("/api/character/personality", json=empty)).status_code == 422
+
+
+def test_import_keeps_what_was_added_by_hand():
+    from app.character.cli import keep_manual_additions
+    from app.character.schema import Flaw, Trait
+
+    current = load_sheet_file()
+    current.behaviors = ["si morde il labbro quando pensa"]
+    current.backstory = ["ha un fratello maggiore"]
+    current.traits.append(Trait(name="romantica", how="ricorda gli anniversari", when="sempre", level=80))
+    current.flaws.append(Flaw(name="ritardataria", level=40))
+    new = load_sheet_file()
+    kept = keep_manual_additions(new, current)
+    assert new.behaviors == current.behaviors and new.backstory == current.backstory
+    assert new.traits[-1].name == "romantica" and new.flaws[-1].name == "ritardataria"
+    assert len(kept) == 4

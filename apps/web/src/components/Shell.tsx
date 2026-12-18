@@ -74,7 +74,7 @@ export default function Shell({ user, character, onCharacterChange, onLogout }: 
             <span className="status">● Online</span>
           </div>
           {page === 'chat' && <Chat user={user} character={character} />}
-          {page === 'profile' && <Identity character={character} onChange={onCharacterChange} />}
+          {page === 'profile' && <Identity character={character} onChange={onCharacterChange} onOpenMemories={() => setPage('memories')} />}
           {page === 'memories' && <Memories name={sheet.name} />}
           {page === 'gallery' && <Gallery />}
           {page === 'settings' && <Settings character={character} onCharacterChange={onCharacterChange} onLogout={onLogout} />}
