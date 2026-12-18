@@ -3,12 +3,19 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { buildNora, type LookColors, type LookShape, type NoraModel } from './noraModel'
 import { buildRealNora, loadBody, type BodyData, type RealShape } from './noraReal'
+import { buildMetaHuman, loadMetaHuman } from './noraMetaHuman'
 
 export type View = 'figura' | 'viso'
+export type Mode = 'metahuman' | 'cursori'
 
 const VIEWS: Record<View, { target: [number, number, number]; dist: number }> = {
   figura: { target: [0, 0.88, 0], dist: 3.9 },
   viso: { target: [0, 1.58, 0.05], dist: 0.75 },
+}
+// La MetaHuman è alta 178 cm: il viso sta più in alto
+const META_VIEWS: Record<View, { target: [number, number, number]; dist: number }> = {
+  figura: { target: [0, 0.92, 0], dist: 4.1 },
+  viso: { target: [0, 1.61, 0.04], dist: 0.75 },
 }
 
 type Scene = {
@@ -21,7 +28,7 @@ type Scene = {
 }
 
 /** Visualizzatore: si gira col dito o col mouse, gira da solo finché non lo tocchi, sbatte le palpebre. */
-export default function NoraViewer({ shape, colors, view }: { shape: LookShape & RealShape; colors: LookColors; view: View }) {
+export default function NoraViewer({ shape, colors, view, mode = 'cursori' }: { shape: LookShape & RealShape; colors: LookColors; view: View; mode?: Mode }) {
   const host = useRef<HTMLDivElement>(null)
   const s = useRef<Scene | null>(null)
   // Corpo realistico (MakeHuman); se il file non arriva si ripiega sulla statuina
@@ -29,6 +36,12 @@ export default function NoraViewer({ shape, colors, view }: { shape: LookShape &
   useEffect(() => {
     loadBody().then(setBody, () => setBody('fallback'))
   }, [])
+  // Nora MetaHuman: se il file non arriva si torna al modellino coi cursori
+  const [meta, setMeta] = useState<THREE.Group | 'errore' | null>(null)
+  useEffect(() => {
+    if (mode === 'metahuman' && meta === null) loadMetaHuman().then(setMeta, () => setMeta('errore'))
+  }, [mode, meta])
+  const useMeta = mode === 'metahuman' && meta !== null && meta !== 'errore'
 
   useEffect(() => {
     const el = host.current!
@@ -135,13 +148,15 @@ export default function NoraViewer({ shape, colors, view }: { shape: LookShape &
   }, [])
 
   // Ricostruisce il modellino quando cambia l'aspetto
-  const key = JSON.stringify([shape, colors, body === null ? 0 : 1])
+  const key = useMeta ? 'metahuman' : JSON.stringify([shape, colors, body === null ? 0 : 1, mode === 'metahuman' && meta === null])
   useEffect(() => {
     const st = s.current
     if (!st || body === null) return
+    // In attesa del file MetaHuman non si mostra la statuina, per non far vedere un cambio di modello
+    if (mode === 'metahuman' && meta === null) return
     st.model?.dispose()
     if (st.model) st.scene.remove(st.model.root)
-    st.model = body === 'fallback' ? buildNora(shape, colors) : buildRealNora(body, shape, colors)
+    st.model = useMeta ? buildMetaHuman(meta as THREE.Group) : body === 'fallback' ? buildNora(shape, colors) : buildRealNora(body, shape, colors)
     st.scene.add(st.model.root)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
@@ -149,9 +164,14 @@ export default function NoraViewer({ shape, colors, view }: { shape: LookShape &
   useEffect(() => {
     const st = s.current
     if (!st) return
-    const v = VIEWS[view]
+    const v = (useMeta ? META_VIEWS : VIEWS)[view]
     st.goal = { target: new THREE.Vector3(...v.target), dist: v.dist }
-  }, [view])
+  }, [view, useMeta])
 
-  return <div ref={host} className="nora3d" aria-label="Modellino 3D di Nora: trascina per girarlo" />
+  return (
+    <div ref={host} className="nora3d" aria-label="Modellino 3D di Nora: trascina per girarlo">
+      {mode === 'metahuman' && meta === null && <span className="nora3d-loading">Carico Nora MetaHuman…</span>}
+      {mode === 'metahuman' && meta === 'errore' && <span className="nora3d-loading">Nora MetaHuman non disponibile: mostro il modellino coi cursori.</span>}
+    </div>
+  )
 }

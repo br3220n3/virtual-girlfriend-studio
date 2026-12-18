@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api, type Character, type Look, type LookCatalog } from '../api'
-import type { View } from '../three/NoraViewer'
+import type { Mode, View } from '../three/NoraViewer'
 
 // three.js pesa: si scarica solo quando apri questo tab
 const NoraViewer = lazy(() => import('../three/NoraViewer'))
@@ -86,6 +86,12 @@ export default function Appearance({ character, onChange }: { character: Charact
   const [saved, setSaved] = useState<Look | null>(null)
   const [look, setLook] = useState<Look | null>(null)
   const [view, setView] = useState<View>('figura')
+  // Quale Nora mostrare: la MetaHuman fatta in Unreal o il modellino che segue i cursori
+  const [mode, setModeState] = useState<Mode>(() => (localStorage.getItem('vgs.look.mode') === 'cursori' ? 'cursori' : 'metahuman'))
+  const setMode = (m: Mode) => {
+    localStorage.setItem('vgs.look.mode', m)
+    setModeState(m)
+  }
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -143,8 +149,16 @@ export default function Appearance({ character, onChange }: { character: Charact
     <div className="look">
       <div className="look-stage">
         <Suspense fallback={<div className="nora3d" />}>
-          <NoraViewer shape={look} colors={colors} view={view} />
+          <NoraViewer shape={look} colors={colors} view={view} mode={mode} />
         </Suspense>
+        <div className="look-modes" role="radiogroup" aria-label="Modello">
+          <button role="radio" aria-checked={mode === 'metahuman'} className={mode === 'metahuman' ? 'on' : ''} onClick={() => setMode('metahuman')}>
+            MetaHuman
+          </button>
+          <button role="radio" aria-checked={mode === 'cursori'} className={mode === 'cursori' ? 'on' : ''} onClick={() => setMode('cursori')}>
+            Coi cursori
+          </button>
+        </div>
         <div className="look-views">
           <button className={view === 'figura' ? 'on' : ''} onClick={() => setView('figura')}>
             Figura intera
@@ -157,6 +171,12 @@ export default function Appearance({ character, onChange }: { character: Charact
       </div>
 
       <div className="look-panel">
+        {mode === 'metahuman' && (
+          <p className="muted look-note">
+            Questa è {name} creata con MetaHuman: è fissa, i cursori qui sotto non la deformano. Servono per la descrizione usata nelle foto e
+            per il modellino "Coi cursori".
+          </p>
+        )}
         <section>
           <h3>Capelli</h3>
           <Swatches label="Colore" options={catalog.hair_color} value={look.hair_color} onChange={(v) => set('hair_color', v)} />
