@@ -81,6 +81,10 @@ class CharacterSheet(BaseModel):
     tastes: list[Taste] = []
     favorite_topics: list[str] = []
     relationship: list[str] = []
+    # Aggiunti a mano da Andrea (Identità → Personalizza): abitudini e modi di fare,
+    # e ricordi della vita di lei (il suo passato, non quello che sa di lui: quello sta nei Ricordi)
+    behaviors: list[str] = Field(default=[], max_length=40)
+    backstory: list[str] = Field(default=[], max_length=60)
     rules: list[str] = Field(min_length=1)
 
     @field_validator("flaws", mode="before")

@@ -83,7 +83,8 @@ def build_system_prompt(sheet: CharacterSheet, content_policy: str, user_name: s
                 ["Difetti:", *[f"- {f.name} ({describe_level(f.level, FLAW_BANDS)})." for f in sheet.flaws]]
                 if sheet.flaws
                 else []
-            ),
+            )
+            + (["Abitudini e modi di fare:", *[f"- {b}" for b in sheet.behaviors]] if sheet.behaviors else []),
         ),
         _section("Come scrivi", [f"- {v}" for v in sheet.voice])
         + (
@@ -102,6 +103,16 @@ def build_system_prompt(sheet: CharacterSheet, content_policy: str, user_name: s
             ]
             + ([f"Argomenti che ami approfondire: {'; '.join(sheet.favorite_topics)}."] if sheet.favorite_topics else []),
         ),
+        _section(
+            "Ricordi della tua vita",
+            [
+                "Sono il tuo passato: raccontali con naturalezza quando c'entrano, come ricordi veri, senza "
+                "elencarli e senza inventare dettagli che li contraddicano.",
+                *[f"- {m}" for m in sheet.backstory],
+            ],
+        )
+        if sheet.backstory
+        else "",
         _section("La relazione", [f"- {r}" for r in sheet.relationship]),
         # I ricordi cambiano a ogni messaggio: stanno dopo la parte stabile, prima delle regole
         _section("Ricordi", [memories]) if memories else "",
