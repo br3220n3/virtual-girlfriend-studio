@@ -69,6 +69,12 @@ class Settings(BaseSettings):
     # Contatto richiesto dallo standard VAPID (non viene mostrato a nessuno)
     vapid_subject: str = "mailto:nora@vgs.invalid"
 
+    # Voce (chiamate): id di `voices` e `transcribers` in providers.yaml.
+    # Se la voce scelta non ha la chiave o finisce i crediti si passa alla riserva, gratuita e locale.
+    voice: str = "aida"
+    voice_fallback: str = "calma"
+    transcriber: str = "groq-whisper"
+
 
 @lru_cache
 def get_settings() -> Settings:

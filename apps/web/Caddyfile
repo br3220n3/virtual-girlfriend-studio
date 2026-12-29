@@ -11,7 +11,12 @@
 }
 
 :8080 {
-	request_body {
+	@voce path /api/voice/transcribe
+	request_body @voce {
+		max_size 2MB
+	}
+	@non_voce not path /api/voice/transcribe
+	request_body @non_voce {
 		max_size 1MB
 	}
 
@@ -21,7 +26,7 @@
 		X-Frame-Options DENY
 		Referrer-Policy no-referrer
 		X-Robots-Tag "noindex, nofollow"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=()"
 		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 		-Server
 	}

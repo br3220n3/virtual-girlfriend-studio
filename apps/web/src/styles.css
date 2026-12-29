@@ -261,3 +261,27 @@ button, input, select, textarea { font: inherit; }
 .pe-remove { flex-shrink: 0; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; }
 .pe-remove:hover:not(:disabled) { color: #ffb4b4; border-color: #ffb4b4; }
 .pe-remove:disabled { opacity: .35; cursor: default; }
+
+/* Chiamata a voce */
+.call { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; padding-bottom: max(20px, env(safe-area-inset-bottom)); background: radial-gradient(circle at 50% 25%, #3b2433 0, #191a22 50%, #101116 100%); overflow-y: auto; }
+.call-top { display: grid; justify-items: center; font-size: 22px; }
+.call-top .muted { font-variant-numeric: tabular-nums; }
+.call-face { --level: 0; position: relative; width: min(46vh, 62vw, 300px); aspect-ratio: 1; flex-shrink: 0; padding: 0; border: 3px solid var(--line); border-radius: 50%; background: none; transition: border-color .3s; box-shadow: 0 0 calc(20px + var(--level) * 70px) calc(var(--level) * 26px) rgba(217, 139, 167, calc(.12 + var(--level) * .5)); }
+.call-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; border-radius: 50%; }
+.call-face.speaking { border-color: var(--pink); cursor: pointer; }
+.call-face.hearing { border-color: #8fc7a3; }
+.call-face.thinking { animation: call-think 1.4s ease-in-out infinite; }
+@keyframes call-think { 50% { opacity: .65; } }
+.call-status { color: #e9bfd0; font-size: 14px; }
+.call-text { width: min(560px, 100%); max-height: 22vh; overflow-y: auto; text-align: center; }
+.call-text p { margin: 0 0 8px; }
+.call-heard { color: var(--muted); font-size: 13px; }
+.call-actions { display: flex; gap: 10px; }
+.call-actions button { border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 30px; padding: 13px 20px; cursor: pointer; }
+.call-actions button.on { border-color: #a96b87; background: #3a2632; }
+.call-actions .hang { background: #a5333f; border-color: #c4525d; font-weight: 650; }
+.call-voice { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.call-voice select { background: #11131a; border: 1px solid var(--line); border-radius: 10px; color: white; padding: 8px 10px; max-width: 240px; }
+.call .disclaimer { margin: 0; text-align: center; max-width: 460px; }
+@media (prefers-reduced-motion: reduce) { .call-face.thinking { animation: none; } }
+@media (max-width: 760px) { .composer button { padding: 0 13px; } .composer .ghost { padding: 0 11px; } }
