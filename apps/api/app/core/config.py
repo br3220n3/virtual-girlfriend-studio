@@ -70,9 +70,8 @@ class Settings(BaseSettings):
     vapid_subject: str = "mailto:nora@vgs.invalid"
 
     # Voce (chiamate): id di `voices` e `transcribers` in providers.yaml.
-    # Se la voce scelta non ha la chiave o finisce i crediti si passa alla riserva, gratuita e locale.
+    # Senza chiave o senza crediti Nora risponde solo per iscritto: nessuna voce di riserva.
     voice: str = "aida"
-    voice_fallback: str = "calma"
     transcriber: str = "groq-whisper"
 
 

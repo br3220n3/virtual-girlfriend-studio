@@ -159,44 +159,17 @@ image_models:
       steps: 25
       timeout_seconds: 180
 
-# Voci di Nora per le chiamate. Quella predefinita si sceglie con VGS_VOICE nel .env, e si cambia anche
-# dalla schermata della chiamata. Se manca la chiave o finiscono i crediti si passa a VGS_VOICE_FALLBACK.
-# Le voci ElevenLabs sono della loro libreria: l'audio non va usato per clonare o addestrare altri modelli.
+# Voce di Nora nelle chiamate (VGS_VOICE nel .env). Se manca la chiave o finiscono i crediti risponde solo per
+# iscritto: Andrea ha scartato le voci di riserva. L'audio ElevenLabs non va usato per clonare o addestrare modelli.
 voices:
-  # ElevenLabs Flash v2.5: circa mezzo credito a carattere (29/12/2026: 146 caratteri = 73 crediti dal connettore, l'API dichiara lo stesso ordine di costo).
+  # Aida, scelta da Andrea il 29/12/2026. ElevenLabs Flash v2.5: 146 caratteri = 73 crediti dal connettore.
   # Chiave: https://elevenlabs.io/app/developers/api-keys  -> VGS_ELEVENLABS_API_KEY
   - id: aida
-    label: Aida, bassa e naturale
     adapter: elevenlabs
     model: eleven_flash_v2_5
     voice: CiwzbDpaN3pQXjTgx3ML
-    free: false
-    options:
-      # Scelta di Andrea: Aida più "normale". Più stabile e un po' più svelta = meno teatrale, più da telefonata.
-      voice_settings: { stability: 0.65, similarity_boost: 0.75, style: 0, speed: 1.1 }
-
-  - id: rita
-    label: Rita, giovane e sussurrata
-    adapter: elevenlabs
-    model: eleven_flash_v2_5
-    voice: jlhiuC3oLEP3JDAx1ECk
-    free: false
-
-  # Supertonic 3: sul PC, senza GPU e senza limiti. Codice MIT, modello OpenRAIL-M. Circa 400 MB, scaricati una volta.
-  - id: calma
-    label: Calma, voce gratuita
-    adapter: supertonic
-    model: supertonic-3
-    voice: F1
-
-  - id: dolce
-    label: Dolce, voce gratuita
-    adapter: supertonic
-    model: supertonic-3
-    voice: F5
 
   - id: mock-voice
-    label: Suono di prova
     adapter: mock
     model: mock-voice-1
     voice: mock

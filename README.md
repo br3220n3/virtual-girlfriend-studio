@@ -297,10 +297,9 @@ In chat premi 📞 e parla: quando fai una pausa Nora risponde. Per interromperl
 Botta e risposta finiscono in chat come messaggi normali, quindi anche nei ricordi. Gli audio non vengono salvati.
 
 - **Ti ascolta** Groq (Whisper), con la stessa `VGS_GROQ_API_KEY` della chat: l'audio di quello che dici va a Groq.
-- **Parla** con Aida di ElevenLabs se nel `.env` c'è `VGS_ELEVENLABS_API_KEY`. Il testo delle risposte va a ElevenLabs
+- **Parla** con Aida di ElevenLabs: serve `VGS_ELEVENLABS_API_KEY` nel `.env`. Il testo delle risposte va a ElevenLabs
   e consuma circa mezzo credito a carattere. Creando la chiave dalle solo il permesso Text to Speech e un limite di crediti.
-- **Senza chiave o senza crediti** usa una voce gratuita che gira sul PC (Supertonic). Al primo avvio scarica circa
-  400 MB: finché non ha finito la voce può non partire.
+- **Se i crediti finiscono** te lo dice e continua a risponderti per iscritto.
 
 Il microfono funziona da `http://localhost` e dall'indirizzo `https` del telefono. Con le cuffie l'eco sparisce del tutto.
 Perché queste scelte: [`docs/decisions/0008-voce.md`](docs/decisions/0008-voce.md).

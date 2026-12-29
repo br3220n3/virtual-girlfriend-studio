@@ -112,8 +112,6 @@ export type MemoryState = {
 }
 export type Shot = 'auto' | 'selfie' | 'mirror' | 'outfit' | 'friend' | 'pro'
 export type GeneratedImage = { name: string; url: string; created_at: string }
-export type Voice = { id: string; label: string; free: boolean; available: boolean }
-export type VoiceState = { default: string; voices: Voice[] }
 export type Clip = { name: string; url: string }
 export type MemoryPatch = Partial<Pick<Memory, 'category' | 'content' | 'importance' | 'status'>> & { clear_expiry?: boolean }
 
@@ -182,7 +180,7 @@ export const api = {
   testPush: () => request<{ delivered: number }>('/api/notifications/test', { method: 'POST' }),
   spontaneousNow: () =>
     request<{ message_id: string; content: string; delivered: number }>('/api/notifications/now', { method: 'POST', body: '{}' }),
-  voice: () => request<VoiceState>('/api/voice'),
+  voice: () => request<{ available: boolean }>('/api/voice'),
   extractMemories: () =>
     request<{ added: number; updated: number; archived: number; errors: string[] }>('/api/memories/extract', { method: 'POST' }),
 }
@@ -263,16 +261,16 @@ export async function transcribe(wav: Blob, signal: AbortSignal): Promise<string
   return (await res.json()).text
 }
 
-/** Audio di una frase di Nora, e la voce usata davvero (può essere quella di riserva). null = niente da dire. */
-export async function speak(text: string, voice: string, signal: AbortSignal): Promise<{ audio: ArrayBuffer; voice: string } | null> {
+/** Audio di una frase di Nora. null = niente da dire. */
+export async function speak(text: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
   const res = await fetch('/api/voice/speak', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
-    body: JSON.stringify({ text, voice }),
+    body: JSON.stringify({ text }),
     signal,
   })
   if (res.status === 204) return null
   if (!res.ok) throw new ApiError(res.status, await detail(res, 'La voce non è disponibile.'))
-  return { audio: await res.arrayBuffer(), voice: res.headers.get('X-Nora-Voice') ?? voice }
+  return res.arrayBuffer()
 }

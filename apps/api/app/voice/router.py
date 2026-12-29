@@ -10,8 +10,8 @@ from app.auth.models import User
 from app.auth.service import current_user
 from app.core.config import get_settings
 from app.providers.base import ProviderError
-from app.providers.registry import get_transcriber, get_voice_provider, load_voices
-from app.voice.service import clean_for_speech, drop_hallucinations, speak
+from app.providers.registry import get_transcriber, get_voice_provider
+from app.voice.service import clean_for_speech, drop_hallucinations
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 
@@ -19,33 +19,13 @@ router = APIRouter(prefix="/api/voice", tags=["voice"])
 MAX_AUDIO_BYTES = 2_000_000
 
 
-class VoiceOut(BaseModel):
-    id: str
-    label: str
-    free: bool
-    available: bool
-
-
-class VoiceState(BaseModel):
-    default: str
-    voices: list[VoiceOut]
-
-
 class SpeakIn(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
-    voice: str | None = Field(default=None, max_length=40)
 
 
-@router.get("", response_model=VoiceState)
-async def voice_state(_: User = Depends(current_user)):
-    return VoiceState(
-        default=get_settings().voice,
-        voices=[
-            VoiceOut(id=v.id, label=v.label, free=v.free, available=get_voice_provider(v.id).available())
-            for v in load_voices().values()
-            if v.adapter != "mock" or v.id == get_settings().voice
-        ],
-    )
+@router.get("")
+async def voice_state(_: User = Depends(current_user)) -> dict[str, bool]:
+    return {"available": get_voice_provider(get_settings().voice).available()}
 
 
 @router.post("/transcribe")
@@ -69,10 +49,10 @@ async def speak_text(body: SpeakIn, _: User = Depends(current_user)):
     if not has_words(text):
         return Response(status_code=204)  # solo emoji o punteggiatura: niente da dire
     try:
-        audio, used = await speak(text, body.voice)
+        audio = await get_voice_provider(get_settings().voice).speak(text)
     except ProviderError as exc:
         raise HTTPException(503, str(exc)) from exc
-    return Response(audio.data, media_type=audio.media_type, headers={"Cache-Control": "no-store", "X-Nora-Voice": used})
+    return Response(audio.data, media_type=audio.media_type, headers={"Cache-Control": "no-store"})
 
 
 def has_words(text: str) -> bool:

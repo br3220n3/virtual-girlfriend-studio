@@ -9,7 +9,6 @@ type Events = {
   onSays: (text: string) => void
   onMessage: (m: Message) => void
   onError: (message: string) => void
-  onVoiceUsed: (voice: string) => void
 }
 
 type Clip = Promise<AudioBuffer | null>
@@ -35,7 +34,7 @@ export class VoiceCall {
   private sending: Promise<void> = Promise.resolve()
   private muted = false
 
-  constructor(private conversationId: string, public voice: string, private on: Events) {
+  constructor(private conversationId: string, private on: Events) {
     this.analyser.connect(this.ctx.destination)
   }
 
@@ -208,10 +207,9 @@ export class VoiceCall {
   }
 
   private async clip(text: string): Clip {
-    const spoken = await speak(text, this.voice, this.abort.signal)
+    const spoken = await speak(text, this.abort.signal)
     if (!spoken || this.ended) return null
-    this.on.onVoiceUsed(spoken.voice)
-    return this.ctx.decodeAudioData(spoken.audio)
+    return this.ctx.decodeAudioData(spoken)
   }
 
   /** Suona i pezzi in ordine, anche mentre ne arrivano altri, poi torna ad ascoltare. */

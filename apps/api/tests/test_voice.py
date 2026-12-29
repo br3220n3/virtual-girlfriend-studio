@@ -4,9 +4,8 @@ import pytest
 
 from app.core.config import get_settings
 from app.providers.base import ProviderError
-from app.providers.registry import get_voice_provider, load_transcribers, load_voices
+from app.providers.registry import load_transcribers, load_voices
 from app.providers.voice import ElevenLabsVoiceProvider, OpenAICompatTranscriber, wav_bytes
-from app.voice import service
 from app.voice.service import clean_for_speech, drop_hallucinations
 
 WAV = wav_bytes(b"\0\0" * 1600, 16000)
@@ -16,10 +15,8 @@ WAV = wav_bytes(b"\0\0" * 1600, 16000)
 def mock_voice(monkeypatch):
     s = get_settings()
     monkeypatch.setattr(s, "voice", "mock-voice")
-    monkeypatch.setattr(s, "voice_fallback", "mock-voice")
     monkeypatch.setattr(s, "transcriber", "mock-transcriber")
     monkeypatch.delenv("VGS_ELEVENLABS_API_KEY", raising=False)
-    service._paused_until.clear()
 
 
 def test_defaults_exist():
@@ -27,7 +24,6 @@ def test_defaults_exist():
 
     fields = Settings.model_fields
     assert fields["voice"].default in load_voices()
-    assert load_voices()[fields["voice_fallback"].default].free
     assert fields["transcriber"].default in load_transcribers()
 
 
@@ -55,27 +51,16 @@ async def test_transcribe_and_speak(logged):
     assert (await logged.post("/api/voice/transcribe", content=WAV + b"\0" * 2_000_000)).status_code == 413
 
     r = await logged.post("/api/voice/speak", json={"text": "Ti sento benissimo."})
-    assert r.status_code == 200 and r.content[:4] == b"RIFF" and r.headers["x-nora-voice"] == "mock-voice"
+    assert r.status_code == 200 and r.content[:4] == b"RIFF"
     assert (await logged.post("/api/voice/speak", json={"text": "❤️"})).status_code == 204
 
 
-async def test_falls_back_without_key_and_pauses_after_error(logged, monkeypatch):
-    assert not get_voice_provider("aida").available()
-    r = await logged.post("/api/voice/speak", json={"text": "Ciao", "voice": "aida"})
-    assert r.headers["x-nora-voice"] == "mock-voice"
-
-    monkeypatch.setenv("VGS_ELEVENLABS_API_KEY", "chiave")
-    calls = []
-
-    async def broken(self, text):
-        calls.append(text)
-        raise ProviderError("Crediti di ElevenLabs finiti.")
-
-    monkeypatch.setattr(ElevenLabsVoiceProvider, "speak", broken)
-    for _ in range(3):
-        r = await logged.post("/api/voice/speak", json={"text": "Ciao", "voice": "aida"})
-        assert r.status_code == 200 and r.headers["x-nora-voice"] == "mock-voice"
-    assert len(calls) == 1  # dopo il primo errore non si riprova a ogni frase
+async def test_without_key_says_so(logged, monkeypatch):
+    assert (await logged.get("/api/voice")).json() == {"available": True}
+    monkeypatch.setattr(get_settings(), "voice", "aida")
+    assert (await logged.get("/api/voice")).json() == {"available": False}
+    r = await logged.post("/api/voice/speak", json={"text": "Ciao"})
+    assert r.status_code == 503 and "VGS_ELEVENLABS_API_KEY" in r.json()["detail"]
 
 
 async def test_call_messages_get_phone_rules(logged, monkeypatch):
@@ -112,7 +97,7 @@ async def test_elevenlabs_request_and_errors(monkeypatch):
     assert "eleven_flash_v2_5" in seen["body"]
 
     quota = httpx.MockTransport(lambda _: httpx.Response(401, json={"detail": {"status": "quota_exceeded"}}))
-    with pytest.raises(ProviderError, match="Crediti"):
+    with pytest.raises(ProviderError, match="crediti"):
         await ElevenLabsVoiceProvider(info, quota).speak("Ciao")
 
 

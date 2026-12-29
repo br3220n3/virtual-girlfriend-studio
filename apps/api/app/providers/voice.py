@@ -2,25 +2,20 @@
 
 Sintesi:
 - elevenlabs: la più naturale, usa i crediti del piano ElevenLabs (chiave nel .env).
-- supertonic: modello open source eseguito nel container (ONNX, CPU), gratis e senza limiti.
-  Al primo uso scarica circa 400 MB da Hugging Face nel volume `models`.
 - mock: un suono finto, per i test.
 Trascrizione:
 - openai_compatible: endpoint /audio/transcriptions (Groq, whisper-large-v3-turbo).
 - mock: frase fissa, per i test.
 """
-import asyncio
 import io
 import logging
 import os
-import threading
 import wave
 from dataclasses import dataclass, field
 from typing import Protocol
 
 import httpx
 
-from app.core.config import get_settings
 from app.providers.base import ProviderError
 
 log = logging.getLogger(__name__)
@@ -31,11 +26,9 @@ class VoiceInfo:
     """Una voce `voices` di providers.yaml."""
 
     id: str
-    label: str
     adapter: str
     model: str
     voice: str
-    free: bool = True
     options: dict = field(default_factory=dict)
 
 
@@ -59,10 +52,6 @@ class VoiceProvider(Protocol):
     info: VoiceInfo
 
     def available(self) -> bool: ...
-
-    async def prepare(self) -> None:
-        """Scarica in anticipo ciò che serve, così la prima frase non aspetta."""
-        ...
 
     async def speak(self, text: str) -> Audio: ...
 
@@ -90,9 +79,6 @@ class MockVoiceProvider:
     def available(self) -> bool:
         return True
 
-    async def prepare(self) -> None:
-        return None
-
     async def speak(self, text: str) -> Audio:
         # Un ronzio lungo quanto la frase: basta a provare la chiamata senza modelli
         rate, period = 16000, 80
@@ -112,12 +98,9 @@ class ElevenLabsVoiceProvider:
     def available(self) -> bool:
         return bool(self._key())
 
-    async def prepare(self) -> None:
-        return None
-
     async def speak(self, text: str) -> Audio:
         if not self.available():
-            raise ProviderError("Manca la chiave di ElevenLabs nel file .env.")
+            raise ProviderError("Per la voce di Nora manca la chiave di ElevenLabs: imposta VGS_ELEVENLABS_API_KEY nel file .env.")
         o = self.info.options
         body: dict = {"text": text, "model_id": self.info.model, "language_code": "it"}
         if o.get("voice_settings"):
@@ -135,68 +118,11 @@ class ElevenLabsVoiceProvider:
         if r.status_code != 200:
             log.warning("ElevenLabs ha risposto %s: %s", r.status_code, r.text[:300])
             if "quota_exceeded" in r.text:
-                raise ProviderError("Crediti di ElevenLabs finiti.")
+                raise ProviderError("I crediti di ElevenLabs sono finiti: per ora ti rispondo per iscritto.")
             if r.status_code in (401, 403):
                 raise ProviderError("La chiave di ElevenLabs non è valida o non ha il permesso Text to Speech.")
             raise ProviderError(f"ElevenLabs non risponde (errore {r.status_code}).")
         return Audio(r.content, "audio/mpeg")
-
-
-class SupertonicVoiceProvider:
-    # Un solo modello in memoria per tutte le voci, e una frase alla volta: usa già più core
-    _lock = threading.Lock()
-    _tts = None
-
-    def __init__(self, info: VoiceInfo) -> None:
-        self.info = info
-
-    def available(self) -> bool:
-        return True
-
-    def _model_dir(self):
-        return get_settings().models_dir / self.info.model
-
-    def _download(self) -> None:
-        with SupertonicVoiceProvider._lock:
-            from supertonic.loader import download_model, has_all_onnx_modules
-
-            if not has_all_onnx_modules(self._model_dir()):
-                download_model(self._model_dir(), self.info.model)
-
-    async def prepare(self) -> None:
-        await asyncio.to_thread(self._download)
-
-    def _speak_sync(self, text: str) -> Audio:
-        import numpy as np
-
-        cls = SupertonicVoiceProvider
-        with cls._lock:
-            if cls._tts is None:
-                from supertonic import TTS  # import lento: solo quando serve
-
-                cls._tts = TTS(model=self.info.model, model_dir=self._model_dir())
-            tts = cls._tts
-            _, unsupported = tts.model.text_processor.validate_text(text)
-            for ch in unsupported:
-                text = text.replace(ch, " ")
-            if not text.strip():
-                raise ProviderError("Non c'è niente da leggere.")
-            o = self.info.options
-            wav, _ = tts.synthesize(
-                text, tts.get_voice_style(self.info.voice), lang="it",
-                total_steps=int(o.get("steps", 8)), speed=float(o.get("speed", 1.0)),
-            )
-        pcm = (np.clip(wav.squeeze(), -1, 1) * 32767).astype("<i2").tobytes()
-        return Audio(wav_bytes(pcm, tts.sample_rate), "audio/wav")
-
-    async def speak(self, text: str) -> Audio:
-        try:
-            return await asyncio.to_thread(self._speak_sync, text)
-        except ProviderError:
-            raise
-        except Exception as exc:
-            log.exception("Voce locale non riuscita")
-            raise ProviderError("La voce gratuita non è pronta (la prima volta scarica circa 400 MB). Riprova tra poco.") from exc
 
 
 class MockTranscriber:
@@ -238,5 +164,5 @@ class OpenAICompatTranscriber:
         return str(r.json().get("text", "")).strip()
 
 
-VOICE_ADAPTERS = {"mock": MockVoiceProvider, "elevenlabs": ElevenLabsVoiceProvider, "supertonic": SupertonicVoiceProvider}
+VOICE_ADAPTERS = {"mock": MockVoiceProvider, "elevenlabs": ElevenLabsVoiceProvider}
 TRANSCRIBER_ADAPTERS = {"mock": MockTranscriber, "openai_compatible": OpenAICompatTranscriber}
