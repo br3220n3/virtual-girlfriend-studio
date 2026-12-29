@@ -16,6 +16,7 @@ from app.notifications.router import router as notifications_router
 from app.notifications.service import scheduler_loop
 from app.providers.registry import get_embedding_provider
 from app.usage.router import router as usage_router
+from app.voice.router import router as voice_router
 
 log = logging.getLogger("vgs")
 
@@ -52,6 +53,7 @@ app.include_router(usage_router)
 app.include_router(memory_router)
 app.include_router(images_router)
 app.include_router(notifications_router)
+app.include_router(voice_router)
 
 
 @app.get("/api/health", tags=["system"])

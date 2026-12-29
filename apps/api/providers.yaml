@@ -158,3 +158,33 @@ image_models:
     options:
       steps: 25
       timeout_seconds: 180
+
+# Voce di Nora nelle chiamate (VGS_VOICE nel .env). Se manca la chiave o finiscono i crediti risponde solo per
+# iscritto: Andrea ha scartato le voci di riserva. L'audio ElevenLabs non va usato per clonare o addestrare modelli.
+voices:
+  # Aida, scelta da Andrea il 29/12/2026. ElevenLabs Flash v2.5: 146 caratteri = 73 crediti dal connettore.
+  # Chiave: https://elevenlabs.io/app/developers/api-keys  -> VGS_ELEVENLABS_API_KEY
+  - id: aida
+    adapter: elevenlabs
+    model: eleven_flash_v2_5
+    voice: CiwzbDpaN3pQXjTgx3ML
+
+  - id: mock-voice
+    adapter: mock
+    model: mock-voice-1
+    voice: mock
+
+# Trascrizione di quello che dici in chiamata (VGS_TRANSCRIBER nel .env).
+transcribers:
+  # Groq, piano gratuito, con la stessa chiave della chat. L'audio viene inviato a Groq.
+  - id: groq-whisper
+    adapter: openai_compatible
+    model: whisper-large-v3-turbo
+    options:
+      provider_name: Groq
+      base_url: https://api.groq.com/openai/v1
+      api_key_env: VGS_GROQ_API_KEY
+
+  - id: mock-transcriber
+    adapter: mock
+    model: mock-1

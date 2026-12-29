@@ -180,6 +180,7 @@ export const api = {
   testPush: () => request<{ delivered: number }>('/api/notifications/test', { method: 'POST' }),
   spontaneousNow: () =>
     request<{ message_id: string; content: string; delivered: number }>('/api/notifications/now', { method: 'POST', body: '{}' }),
+  voice: () => request<{ available: boolean }>('/api/voice'),
   extractMemories: () =>
     request<{ added: number; updated: number; archived: number; errors: string[] }>('/api/memories/extract', { method: 'POST' }),
 }
@@ -193,12 +194,12 @@ type StreamHandlers = {
 }
 
 /** Invia un messaggio e legge la risposta in streaming (Server-Sent Events su POST). */
-export async function sendMessage(conversationId: string, content: string, h: StreamHandlers): Promise<void> {
+export async function sendMessage(conversationId: string, content: string, h: StreamHandlers, voice = false): Promise<void> {
   const res = await fetch(`/api/conversations/${conversationId}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ content, voice }),
   })
   if (!res.ok || !res.body) {
     let message = res.status === 401 ? 'Sessione scaduta, rifai il login.' : 'Invio non riuscito.'
@@ -236,4 +237,40 @@ export async function sendMessage(conversationId: string, content: string, h: St
       else if (event === 'error') h.onError(payload.message)
     }
   }
+}
+
+async function detail(res: Response, fallback: string): Promise<string> {
+  try {
+    const d = (await res.json()).detail
+    return typeof d === 'string' ? d : fallback
+  } catch {
+    return fallback
+  }
+}
+
+/** Trascrive quello che hai detto (WAV mono 16 kHz). */
+export async function transcribe(wav: Blob, signal: AbortSignal): Promise<string> {
+  const res = await fetch('/api/voice/transcribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'audio/wav' },
+    credentials: 'same-origin',
+    body: wav,
+    signal,
+  })
+  if (!res.ok) throw new ApiError(res.status, await detail(res, 'Non sono riuscita a sentirti.'))
+  return (await res.json()).text
+}
+
+/** Audio di una frase di Nora. null = niente da dire. */
+export async function speak(text: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
+  const res = await fetch('/api/voice/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ text }),
+    signal,
+  })
+  if (res.status === 204) return null
+  if (!res.ok) throw new ApiError(res.status, await detail(res, 'La voce non è disponibile.'))
+  return res.arrayBuffer()
 }

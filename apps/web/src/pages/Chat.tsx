@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, sendMessage, type Character, type Conversation, type Message, type User } from '../api'
+import Call from '../components/Call'
 
 export default function Chat({ user, character }: { user: User; character: Character }) {
   const [conversation, setConversation] = useState<Conversation | null>(null)
@@ -8,6 +9,7 @@ export default function Chat({ user, character }: { user: User; character: Chara
   const [streaming, setStreaming] = useState<string | null>(null)
   const [shooting, setShooting] = useState(false)
   const [error, setError] = useState('')
+  const [calling, setCalling] = useState(false)
   const bottom = useRef<HTMLDivElement>(null)
   const name = character.sheet.name
 
@@ -144,8 +146,34 @@ export default function Chat({ user, character }: { user: User; character: Chara
           autoComplete="off"
           maxLength={8000}
         />
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => {
+            busy.current = true
+            setError('')
+            setCalling(true)
+          }}
+          disabled={!conversation || streaming !== null}
+          title={`Chiama ${name}`}
+          aria-label={`Chiama ${name}`}
+        >
+          📞
+        </button>
         <button disabled={streaming !== null || !draft.trim()}>Invia</button>
       </form>
+      {calling && conversation && (
+        <Call
+          name={name}
+          userName={user.display_name}
+          conversationId={conversation.id}
+          onMessage={(m) => setMessages((prev) => [...prev, m])}
+          onClose={() => {
+            busy.current = false
+            setCalling(false)
+          }}
+        />
+      )}
     </>
   )
 }

@@ -32,6 +32,8 @@ pagina **Ricordi**, dove si cercano, modificano, archiviano, cancellano ed espor
 **Fase 8 — messaggi spontanei**: Nora ti scrive per prima (buongiorno, un pensiero di giorno, uno la sera, un
 richiamo a cose di cui avete parlato) secondo regole tue, e il telefono riceve una notifica ([dettagli](#messaggi-spontanei)).
 
+**Chiamate a voce**: tasto 📞 in chat, parli e Nora ti risponde a voce ([dettagli](#chiamate-a-voce)).
+
 Non ancora: deploy su server (Fase 7).
 
 ## Struttura
@@ -288,3 +290,16 @@ ogni 6 messaggi, conteggiata nei limiti di spesa).
 Fase 4: zero con Groq (piano gratuito), OpenRouter free o Ollama locale; i limiti del `.env` proteggono dai costi
 se passi a un modello a pagamento.
 La stima completa (server, LLM, immagini) è nel documento di progetto.
+
+## Chiamate a voce
+
+In chat premi 📞 e parla: quando fai una pausa Nora risponde. Per interromperla parlale sopra o tocca la foto.
+Botta e risposta finiscono in chat come messaggi normali, quindi anche nei ricordi. Gli audio non vengono salvati.
+
+- **Ti ascolta** Groq (Whisper), con la stessa `VGS_GROQ_API_KEY` della chat: l'audio di quello che dici va a Groq.
+- **Parla** con Aida di ElevenLabs: serve `VGS_ELEVENLABS_API_KEY` nel `.env`. Il testo delle risposte va a ElevenLabs
+  e consuma circa mezzo credito a carattere. Creando la chiave dalle solo il permesso Text to Speech e un limite di crediti.
+- **Se i crediti finiscono** te lo dice e continua a risponderti per iscritto.
+
+Il microfono funziona da `http://localhost` e dall'indirizzo `https` del telefono. Con le cuffie l'eco sparisce del tutto.
+Perché queste scelte: [`docs/decisions/0008-voce.md`](docs/decisions/0008-voce.md).

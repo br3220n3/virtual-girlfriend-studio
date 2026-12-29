@@ -10,6 +10,14 @@ from app.providers.images import IMAGE_ADAPTERS, ImageInfo, ImageProvider
 from app.providers.embeddings import FastEmbedProvider, HashEmbeddingProvider
 from app.providers.mock import MockProvider
 from app.providers.openai_compat import OpenAICompatProvider
+from app.providers.voice import (
+    TRANSCRIBER_ADAPTERS,
+    VOICE_ADAPTERS,
+    Transcriber,
+    TranscriberInfo,
+    VoiceInfo,
+    VoiceProvider,
+)
 
 ADAPTERS = {
     "mock": MockProvider,
@@ -88,3 +96,28 @@ def get_image_provider(model_id: str | None = None) -> ImageProvider:
     if info.adapter not in IMAGE_ADAPTERS:
         raise ValueError(f"Adapter d'immagine '{info.adapter}' non disponibile")
     return IMAGE_ADAPTERS[info.adapter](info)
+
+
+@lru_cache
+def load_voices(path: Path | None = None) -> dict[str, VoiceInfo]:
+    return {m["id"]: VoiceInfo(**m) for m in _read(path).get("voices", [])}
+
+
+@lru_cache
+def load_transcribers(path: Path | None = None) -> dict[str, TranscriberInfo]:
+    return {m["id"]: TranscriberInfo(**m) for m in _read(path).get("transcribers", [])}
+
+
+def get_voice_provider(voice_id: str) -> VoiceProvider:
+    voices = load_voices()
+    if voice_id not in voices:
+        raise ValueError(f"Voce '{voice_id}' non presente in providers.yaml")
+    return VOICE_ADAPTERS[voices[voice_id].adapter](voices[voice_id])
+
+
+def get_transcriber() -> Transcriber:
+    model_id = get_settings().transcriber
+    models = load_transcribers()
+    if model_id not in models:
+        raise ValueError(f"Trascrizione '{model_id}' non presente in providers.yaml")
+    return TRANSCRIBER_ADAPTERS[models[model_id].adapter](models[model_id])

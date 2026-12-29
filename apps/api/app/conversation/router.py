@@ -21,6 +21,7 @@ from app.memory import service as memory
 from app.providers.base import ChatMessage, ChatUsage, ProviderError
 from app.providers.registry import estimate_cost, get_chat_provider
 from app.usage.service import usage_summary
+from app.voice.service import VOICE_RULES
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
@@ -44,6 +45,8 @@ class MessageOut(BaseModel):
 
 class MessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
+    # Arriva da una chiamata: la risposta verrà letta ad alta voce
+    voice: bool = False
 
 
 def _message_out(m: Message) -> MessageOut:
@@ -147,7 +150,8 @@ async def send_message(
         await memory.memories_for_prompt(db, user, body.content.strip()), user.display_name
     )
     system = build_system_prompt(sheet, provider.info.content_policy, user.display_name, remembered)
-    prompt = [ChatMessage("system", f"{system}\n\n{PHOTO_RULES}")]
+    rules = f"{PHOTO_RULES}\n\n{VOICE_RULES}" if body.voice else PHOTO_RULES
+    prompt = [ChatMessage("system", f"{system}\n\n{rules}")]
     prompt += [_for_model(m) for m in history]
     user_out = _message_out(user_msg)
     user_text = user_msg.content
